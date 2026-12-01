@@ -2,6 +2,9 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%230b6bcb%27/%3E%3Crect x=%274%27 y=%2711%27 width=%2724%27 height=%2710%27 fill=%27%23c9d6e6%27/%3E%3Crect x=%2710%27 y=%274%27 width=%272%27 height=%2724%27 fill=%27%23ff5a4f%27/%3E%3Crect x=%2720%27 y=%274%27 width=%272%27 height=%2724%27 fill=%27%23ff5a4f%27/%3E%3C/svg%3E">
+<meta name="description" content="Sửa line lỗi ảnh DR tấm NOVO, đo chiều dày thành ống, bản đồ bất thường. Xử lý ngay trong trình duyệt, chạy được khi mất mạng. PHATECO.">
+<meta name="theme-color" content="#0b6bcb">
 <title>Image Remove Deadlines</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
@@ -2562,7 +2565,7 @@ if (typeof module !== 'undefined') module.exports = IRD;
    Quy ước: D = log(giá trị quy ước âm bản), vật liệu dày -> D cao. Toạ độ ảnh: x cột, y hàng, tâm điểm ảnh k ở k. */
 (function (R) {
   'use strict';
-  R.VERSION = '1.4';
+  R.VERSION = '1.5';
   var VLO = R.VLO || 300, VHI = R.VHI || 65000;
 
   /* ---------- tiện ích ---------- */
@@ -2621,7 +2624,7 @@ if (typeof module !== 'undefined') module.exports = IRD;
       if (!(Ps[pk] >= Ps[pk - 1] && Ps[pk] >= Ps[pk + 1])) continue;
       if (opt.sLo != null && pk - L < opt.sLo) continue; if (opt.sHi != null && pk - L > opt.sHi) continue;
       if (!(P[pk] === P[pk])) continue;
-      for (var dirOut = -1; dirOut <= 1; dirOut += 2) {
+      for (var dirOut = -1; dirOut <= 1; dirOut += 2) { if (opt.dirOut && dirOut !== opt.dirOut) continue;
         var best = -1, be = -1, runMin = Ps[pk], ok = true;
         for (k = 1; k <= tMax; k++) { var e = pk + dirOut * k; if (e < 1 || e > n - 2) break;
           if (Ps[e] > Ps[pk] + 0.01 && be < 0) { ok = false; break; }         // đỉnh phải cao nhất trên đoạn thành
@@ -2802,9 +2805,8 @@ if (typeof module !== 'undefined') module.exports = IRD;
     // pass 1: pháp tuyến = vuông góc đường vẽ, bên nào là ngoài do profile quyết định
     var ref = null;
     for (i = 0; i < S.length; i++) { var n = [-tl[i][1], tl[i][0]], o = {L: opt.L || 90, B: B, need: 'click', sClick: 0};
-      if (ref) { o.tExp = ref.t; o.tolT = Math.max(8, 0.6 * ref.t); }
+      if (ref) { o.tExp = ref.t; o.tolT = Math.max(8, 0.6 * ref.t); o.dirOut = ref.nox * n[0] + ref.noy * n[1] >= 0 ? 1 : -1; } // giữ cùng phía ngoài với điểm trước
       var m = measureAt(G, S[i][0], S[i][1], n[0], n[1], o);
-      if (m.ok && ref && m.nox * ref.nox + m.noy * ref.noy < 0) m = measureAt(G, S[i][0], S[i][1], n[0], n[1], Object.assign({}, o, {need: 'click'})); // đổi phía: giữ cùng phía với điểm trước
       if (m.ok && ref && m.nox * ref.nox + m.noy * ref.noy < 0) m = {ok: false};
       if (m.ok && !ref) ref = m; pts.push(m.ok ? m : {ok: false, x: S[i][0], y: S[i][1]}); }
     // pass 2: pháp tuyến theo đường mép ngoài đã đo (làm trơn), đo lại
@@ -3013,7 +3015,7 @@ if (typeof module !== 'undefined') module.exports = IRD;
       mode = 'pipes'; info.pipes = [];
       src.pipes.forEach(function (p) {
         var cs = centerSamples(p.center), half = Math.round(p.od / 2) + 4, hS = 2 * half + 1, Ww = cs.length, Rs = new Float32Array(Ww * hS);
-        for (var xa = 0; xa < Ww; xa++) { var c = cs[xa]; for (var ys = 0; ys < hS; ys++) { var u = ys - half, au = Math.abs(u); Rs[ys * Ww + xa] = au >= p.od / 2 - 5 ? NaN : at(Gm, c.x + u * c.nx, c.y + u * c.ny); } }
+        for (var xa = 0; xa < Ww; xa++) { var c = cs[xa]; for (var ys = 0; ys < hS; ys++) { var u = ys - half, au = Math.abs(u); Rs[ys * Ww + xa] = au >= p.od / 2 - 5 || xa < 16 || xa > Ww - 17 ? NaN : at(Gm, c.x + u * c.nx, c.y + u * c.ny); } } // bỏ 16 px hai đầu: đường tâm kém chắc ở đầu dải
         var Sm = stripAnomaly(Rs, Ww, hS, opt); strips.push({Sm: Sm, Ww: Ww, hS: hS, cs: cs, half: half}); info.pipes.push({id: p.id, len: Ww, od: p.od});
       });
     } else if (src.pipe && src.pipe.ok && src.pipe.walls && src.pipe.walls.length) {
@@ -3490,7 +3492,7 @@ async function openItems(items) {
       S.imgs.push(img);
       log('Đã mở ' + file.name + ' (' + r.W + '×' + r.H + (r.info.novo ? ', NOVO ' + (r.info.serial || '') + ', ' + (r.info.source || '') + ', chụp ' + (r.info.grab || '').replace('T', ' ').slice(0, 19) : ', không có thẻ NOVO') + ')');
       if (!r.info.novo) log('  Cảnh báo: file không có thẻ XML của NOVO. Vẫn xử lý được, nhưng bản xuất có thể không mở được bằng phần mềm hãng.');
-      await detect(img);
+      await detect(img); measRestore(img);
     }
     if (!S.cur && S.imgs.length) setCur(S.imgs[0]);
     else renderSide();
@@ -4604,7 +4606,7 @@ $('#mHelp').onclick = function (e) { if (e.target === this || e.target.dataset.c
 (function () {
   var T = IRD.THRESH;
   $('#helpBody').innerHTML = '<h3>Hướng dẫn Image Remove Deadlines v' + IRD.VERSION + '</h3>' +
-  '<p class="mut">Mục lục: <a href="#h-v14">Đo và xem sơ bộ (v1.4)</a> · <a href="#h-v13">Mới trong v1.3</a> · <a href="#h-v121">Xoay tấm, ghép lai, HDR</a> · <a href="#h-v12">Mới trong v1.2</a> · <a href="#h-quick">Dùng nhanh</a> · <a href="#h-folder">Xử lý thư mục</a> · <a href="#h-save">Lưu file</a> · <a href="#h-score">Chấm điểm</a> · <a href="#h-thr">Ngưỡng dùng được</a> · <a href="#h-improve">Cải thiện điểm</a> · <a href="#h-cal">Hiệu chuẩn</a> · <a href="#h-note">Lưu ý</a></p>' +
+  '<p class="mut">Mục lục: <a href="#h-v15">Mới trong v1.5</a> · <a href="#h-v14">Đo và xem sơ bộ (v1.4)</a> · <a href="#h-v13">Mới trong v1.3</a> · <a href="#h-v121">Xoay tấm, ghép lai, HDR</a> · <a href="#h-v12">Mới trong v1.2</a> · <a href="#h-quick">Dùng nhanh</a> · <a href="#h-folder">Xử lý thư mục</a> · <a href="#h-save">Lưu file</a> · <a href="#h-score">Chấm điểm</a> · <a href="#h-thr">Ngưỡng dùng được</a> · <a href="#h-improve">Cải thiện điểm</a> · <a href="#h-cal">Hiệu chuẩn</a> · <a href="#h-note">Lưu ý</a></p>' +
 
   '<h4 id="h-v12">Mới trong v1.2: giữ thành ống</h4>' +
   '<p><b>Vì sao v1.1 làm lẹm thành ống.</b> Với ống đặt gần song song hàng/cột detector, mép thành ống cũng là một vệt thẳng, nên bộ dò coi là line lỗi rồi sửa luôn (có dải rộng tới 60–70 px, vì ống hơi nghiêng). Ngoài ra, khi line chạy dọc thành ống, cách sửa cũ kéo trung bình mỗi hàng về giá trị nội suy, làm phẳng đỉnh sáng của thành. Trên Input 21, v1.1 làm mỏng thành 5–11 px (0,7–1,5 mm).</p>' +
@@ -4620,6 +4622,15 @@ $('#mHelp').onclick = function (e) { if (e.target === this || e.target.dataset.c
   '<li><b><code>&lt;phần đầu tên&gt;_HDR-IRD.tif</code></b>: các ảnh cùng vị trí (lệch &lt; 10 px, không xoay) chụp với thời gian khác nhau ≥ 10%, trộn HDR trên khung của ảnh phơi lâu nhất; line lỗi (trùng chỗ ở mọi ảnh) sửa như 1 ảnh. Mức xám có thể bị nén (tối đa ×0,6).</li>' +
   '<li><b><code>&lt;phần đầu tên&gt;_MER-IRD.tif</code></b>: các ảnh chụp dịch hoặc xoay tấm (khớp hình) ghép thành một ảnh rộng hơn (khung bao mọi ảnh, kích thước khác ảnh gốc). Đầu vào là các ảnh đã sửa line; ở chỗ line của ảnh này, dữ liệu thật của ảnh kia được ưu tiên; mép khung được hoà dần 64 px.</li></ul>' +
   '<p>Kèm báo cáo PDF cùng tên. Nhật ký ghi các ảnh thành phần, độ lệch / xoay, phần diện tích thêm. File <code>_IRD</code> từng ảnh không còn trộn HDR (trừ khi chọn <i>ưu tiên HDR</i>); ảnh cùng vị trí chỉ dùng để lấp line khi line không trùng chỗ.</p>' +
+  '<h4 id="h-v15">Mới trong v1.5</h4><ul>' +
+  '<li><b>Phép đo được lưu</b> trong trình duyệt theo tên + cỡ file ảnh. Mở lại đúng ảnh đó thì các phép đo tay hiện lại (ghi <i>đã lưu</i>). <i>Xoá (ảnh này)</i> trong bảng đo xoá cả bản lưu. Kết quả tự dò ống và bản đồ bất thường không lưu (chạy lại vài giây).</li>' +
+  '<li><b>Báo cáo đo PDF</b> (bảng đo hoặc menu Đo): một trang A4 gồm ảnh khung đang chọn đúng như đang hiển thị (có lớp đo), bảng phép đo, bảng ống, 10 vùng bất thường nổi bật, ghi chú phương pháp, ô ký. Phóng to tới vùng cần đưa vào báo cáo trước khi bấm.</li>' +
+  '<li><b>CSV và PDF đo được ghi cạnh ảnh gốc</b> (<i>tên ảnh</i>_do.csv, _do.pdf) theo lựa chọn nơi lưu trong hộp Xuất (cùng thư mục / thư mục con IRD_xuat / thư mục khác / tải về). Huỷ hộp chọn thư mục thì file được tải về.</li>' +
+  '<li>Bảng đo <b>cảnh báo khi đang đo trên ảnh gốc còn line chưa sửa</b>.</li>' +
+  '<li><b>Phím tắt</b>: R chạy &amp; chấm, T thu gọn bảng, M menu Đo, D đo theo đường vẽ, P đo từ một điểm (xem About).</li>' +
+  '<li><b>Dùng trên web</b> (novo-ird.phateco.vn): sau lần mở đầu, trang vẫn mở được khi mất mạng; có thể cài như ứng dụng (biểu tượng cài trên thanh địa chỉ Chrome / Edge). Ảnh vẫn chỉ xử lý trong máy, không gửi đi. Bản trước ở <i>/v1.4/</i>.</li>' +
+  '<li>Lỗi bất ngờ được ghi vào Nhật ký (dòng bắt đầu bằng <i>Lỗi:</i>) để báo lại.</li>' +
+  '<li>Sửa: đường vẽ dọc thành có thể đổi phía ngoài/trong ở một điểm; bản đồ bất thường bớt vùng giả ở hai đầu mỗi ống.</li></ul>' +
   '<h4 id="h-v14">Mới trong v1.4: Đo và xem sơ bộ</h4>' +
   '<p>Nút <b>Đo và xem sơ bộ ▾</b> (cạnh Hướng dẫn). Mọi phép đo làm trên <b>khung đang chọn</b> (khung có viền xanh lá; bấm vào khung khác để đổi). Nên đo trên kết quả đã sửa line: line chưa sửa nằm dọc thành làm sai số đo. Kết quả hiện trong bảng nổi ở góc phải khung xem và vẽ lên ảnh; <i>Xuất CSV</i> ghi mọi điểm đo.</p><ul>' +
   '<li><b>1. Đo chiều dày theo đường vẽ tay.</b> Kéo một đoạn ngắn <i>cắt ngang</i> thành (từ nền ngoài ống qua hết thành vào lòng ống): đo một chỗ, tự quy về hướng vuông góc với thành và ghi góc lệch của đoạn vẽ. Vẽ một đường <i>dọc theo</i> thành (thẳng hay cong): đo mỗi 24 px theo đường vẽ, ghi trung vị, nhỏ nhất, và tô đỏ đoạn nghi mỏng (nhỏ hơn trung vị quá max(2 px, 10%, 3·MAD), cùng tiêu chí v1.2). Bấm một chỗ (không kéo) thì đo như 3b.</li>' +
@@ -4716,7 +4727,7 @@ var MTOOLS = {
   b.innerHTML = '<button id="bMeas" title="Đo chiều dày thành, dò nhiều ống / ống cong, bản đồ bất thường trong lòng ống">Đo và xem sơ bộ ▾</button>' +
     '<div id="measMenu" class="mmenu">' +
     Object.keys(MTOOLS).map(function (k) { return '<div class="mi" data-tool="' + k + '"><b>' + MTOOLS[k].name + '</b><div class="mut">' + MTOOLS[k].hint.replace(/<br>/g, ' ') + '</div></div>'; }).join('') +
-    '<div class="msep"></div><div class="mi sm2" data-act="panel">Bảng kết quả đo</div><div class="mi sm2" data-act="csv">Xuất CSV các phép đo</div><div class="mi sm2" data-act="clear">Xoá phép đo trên ảnh đang chọn</div><div class="mi sm2" data-act="exit">Thoát chế độ đo (Esc)</div></div>';
+    '<div class="msep"></div><div class="mi sm2" data-act="panel">Bảng kết quả đo</div><div class="mi sm2" data-act="pdf">Báo cáo đo PDF</div><div class="mi sm2" data-act="csv">Xuất CSV các phép đo</div><div class="mi sm2" data-act="clear">Xoá phép đo trên ảnh đang chọn</div><div class="mi sm2" data-act="exit">Thoát chế độ đo (Esc)</div></div>';
   hb.parentNode.insertBefore(b, hb);
   var box = document.createElement('div'); box.id = 'measBox'; $('#viewer').appendChild(box);
   $('#bMeas').onclick = function (e) { e.stopPropagation(); var m = $('#measMenu'); m.style.display = m.style.display === 'block' ? 'none' : 'block'; };
@@ -4725,7 +4736,7 @@ var MTOOLS = {
     var it = e.target.closest('.mi'); if (!it) return; $('#measMenu').style.display = 'none';
     if (it.dataset.tool) { startTool(it.dataset.tool); return; }
     var a = it.dataset.act;
-    if (a === 'panel') { MS.min = false; renderMeasBox(true); } else if (a === 'csv') measCsv(); else if (a === 'clear') measClear(); else if (a === 'exit') setTool(null);
+    if (a === 'panel') { MS.min = false; renderMeasBox(true); } else if (a === 'csv') measCsv(); else if (a === 'pdf') measReportPdf(); else if (a === 'clear') measClear(); else if (a === 'exit') setTool(null);
   };
   window.addEventListener('mousemove', function (e) { if (MS.drag) measMove(e); });
   window.addEventListener('mouseup', function (e) { if (MS.drag) measUp(e); });
@@ -4753,7 +4764,7 @@ async function startTool(t) {
   if (!S.cur) { alert('Mở ảnh trước khi đo.'); return; }
   var p = measPane(); if (!p || !paneData(p)) { alert('Khung đang chọn chưa có ảnh.'); return; }
   MS.lastTool = t; MS.min = false;
-  if (t === 'draw' || t === 'point') { setTool(t); return; }
+  if (t === 'draw' || t === 'point') { setTool(t); renderMeasBox(true); return; }
   setTool(null); MS.lastTool = t;
   try { if (t === 'pipes') await runPipes(p); else if (t === 'anom') await runAnom(p); }
   catch (e) { console.error(e); alert('Lỗi khi đo: ' + e.message); }
@@ -4813,7 +4824,7 @@ function measUp(e) {
         else { m = IRD.measurePath(G, pts, {step: 24}); m.how = 'Đường vẽ dọc thành'; }
       }
       if (!m.ok) { log('Đo: ' + (m.why || 'không tìm thấy thành ống')); MS.flash = {pts: pts, why: m.why || 'Không đo được'}; }
-      else { delete m.P; m.id = MS.nextId++; m.img = d.im.id; m.src = paneLabel(g.p); m.time = new Date(); MS.list.push(m); MS.view = 'list'; MS.flash = null; logMeas(m, d.im); }
+      else { delete m.P; m.id = MS.nextId++; m.img = d.im.id; m.src = paneLabel(g.p); m.time = new Date(); MS.list.push(m); MS.view = 'list'; MS.flash = null; logMeas(m, d.im); measSave(d.im.id); }
     } catch (err) { console.error(err); log('Lỗi đo: ' + err.message); }
     unbusy(); renderMeasBox(true); renderAll();
   }, 10);
@@ -4892,13 +4903,15 @@ function renderMeasBox(open) {
     h += '<div class="mbody">';
     if (t) h += '<div class="note" style="margin-top:0">' + t.hint + (MS.tool ? '<div class="mut" style="margin-top:3px">Lăn chuột: phóng to. Kéo chuột phải hoặc giữ Alt khi kéo: di chuyển ảnh. Esc: thoát.</div>' : '') + '</div>';
     if (MS.flash && MS.flash.why) h += '<div class="note" style="background:#fef3f2;border-color:#fecdca">' + esc(MS.flash.why) + '</div>';
+    var pd = p && paneData(p), nOn = pd && pd.kind === 'img' && !pd.res ? pd.im.lines.filter(function (l) { return l.on !== false; }).length : 0;
+    if (nOn) h += '<div class="note" style="background:#fffaeb;border-color:#fedf89">Khung đang là <b>ảnh gốc còn ' + nOn + ' line chưa sửa</b>. Nên chạy thuật toán (phím R) rồi đo trên khung kết quả: line nằm dọc thành làm sai số đo.</div>';
     h += '<div class="mut">Đo trên khung: <b>' + esc(paneLabel(p)) + '</b> <span title="Bấm vào khung khác (khi đang đo) để đổi. Nên đo trên kết quả đã sửa line.">ⓘ</span></div>';
     h += '<div class="row" style="margin:4px 0"><span title="Khoảng cách nguồn → mặt tấm">SDD</span><input id="mSdd" size="5" value="' + (LS.get('meas.sdd', '') || '') + '"> mm <span title="Khoảng cách mặt tấm → trục ống (mặt phẳng tiếp tuyến). Theo EN 16407-1: chiều dày thật = chiều dày đo tại tấm / M, M = SDD / (SDD − OFD)">OFD</span><input id="mOfd" size="5" value="' + (LS.get('meas.ofd', '') || '') + '"> mm <span class="mut">M = ' + M.toFixed(3) + '</span></div>';
     // danh sách đo của ảnh này
     var L = im ? MS.list.filter(function (m) { return m.img === im.id; }) : [];
     h += '<div class="msec">Điểm / đường đo <span class="n">' + L.length + '</span></div>';
     if (L.length) h += '<table class="mt"><tr><th>#</th><th>Cách đo</th><th>t (px)</th><th title="' + (M > 1 ? 'Chiều dày thật = tại mặt tấm / M' : 'Tại mặt tấm (chưa nhập SDD / OFD nên M = 1)') + '">t (mm' + (M > 1 ? ', thật' : ', tại tấm') + ')</th><th></th></tr>' + L.map(function (m) {
-      var tv = m.kind === 'path' ? m.tMed : m.t, note = m.kind === 'path' ? ('min ' + fmt(m.tMin, 1) + ' px · ' + m.nValid + ' điểm' + (m.thin.length ? ' · <span class="badv">' + m.thin.length + ' đoạn nghi mỏng</span>' : '') + (m.blur && m.blur.bias != null ? ' · bù nhoè ' + (m.blur.bias >= 0 ? '+' : '') + fmt(m.blur.bias, 1) + ' px' : '') + (m.pts.some(function (q) { return q.burn; }) ? ' · <span class="midv" title="Nền phía ngoài bị cháy sát mép: mép đo được có thể lệch vào trong, chiều dày có thể nhỏ hơn thật">nền cháy sát mép ở ' + m.pts.filter(function (q) { return q.burn; }).length + ' điểm</span>' : '')) : (m.fit && m.fit.ok ? 'khớp mô hình (đỉnh–mép ' + fmt(m.tRaw, 1) + ')' : 'đỉnh–mép') + (m.burn ? ' · <span class="midv" title="Nền phía ngoài bị cháy sát mép: mép đo được có thể lệch vào trong, chiều dày có thể nhỏ hơn thật. Nên chụp phơi sáng ngắn hơn hoặc dùng ảnh HDR.">nền cháy sát mép</span>' : '') + (m.angle != null ? ' · đoạn vẽ lệch ' + fmt(m.angle, 0) + '°' : '');
+      var tv = m.kind === 'path' ? m.tMed : m.t, note = m.kind === 'path' ? ('min ' + fmt(m.tMin, 1) + ' px · ' + m.nValid + ' điểm' + (m.thin.length ? ' · <span class="badv">' + m.thin.length + ' đoạn nghi mỏng</span>' : '') + (m.blur && m.blur.bias != null ? ' · bù nhoè ' + (m.blur.bias >= 0 ? '+' : '') + fmt(m.blur.bias, 1) + ' px' : '') + (m.pts.some(function (q) { return q.burn; }) ? ' · <span class="midv" title="Nền phía ngoài bị cháy sát mép: mép đo được có thể lệch vào trong, chiều dày có thể nhỏ hơn thật">nền cháy sát mép ở ' + m.pts.filter(function (q) { return q.burn; }).length + ' điểm</span>' : '')) : (m.fit && m.fit.ok ? 'khớp mô hình (đỉnh–mép ' + fmt(m.tRaw, 1) + ')' : '<span title="Khoảng cách mép ngoài – đỉnh tiếp tuyến trong, chưa bù độ nhoè (mô hình không khớp đủ tốt): có thể nhỏ hơn thật 1–3 px">đỉnh–mép</span>') + (m.restored ? ' · <span title="Khôi phục từ lần làm trước (lưu trong trình duyệt)">đã lưu</span>' : '') + (m.burn ? ' · <span class="midv" title="Nền phía ngoài bị cháy sát mép: mép đo được có thể lệch vào trong, chiều dày có thể nhỏ hơn thật. Nên chụp phơi sáng ngắn hơn hoặc dùng ảnh HDR.">nền cháy sát mép</span>' : '') + (m.angle != null ? ' · đoạn vẽ lệch ' + fmt(m.angle, 0) + '°' : '');
       return '<tr data-m="' + m.id + '" class="' + (MS.selMeas === m.id ? 'sel' : '') + '"><td>' + m.id + '</td><td>' + esc(m.how) + (m.kind === 'path' ? ' (TV)' : '') + '<div class="mut" style="font-size:11px;white-space:normal">' + note + '</div></td><td class="num">' + fmt(tv, 1) + '</td><td class="num"><b>' + fmt(tv * px / M, 2) + '</b></td><td style="white-space:nowrap"><button class="sm" data-go="' + m.id + '">Xem</button><button class="sm" data-del="' + m.id + '" title="Xoá phép đo này">✕</button></td></tr>'; }).join('') + '</table>';
     else h += '<div class="mut">Chưa có. Chọn công cụ 1 hoặc 3b trong menu <i>Đo và xem sơ bộ</i> rồi vẽ / bấm trên ảnh.</div>';
     // ống
@@ -4919,7 +4932,7 @@ function renderMeasBox(open) {
       h += A.blobs.length ? '<div style="max-height:180px;overflow:auto"><table class="mt"><tr><th>#</th><th>Loại</th><th>Vị trí (x, y)</th><th>Cỡ (mm)</th><th>z</th><th title="Chênh lệch độ đen trung bình so với ống đều">ΔD</th><th></th></tr>' + A.blobs.map(function (b) {
         return '<tr class="' + (MS.selBlob === b.id ? 'sel' : '') + '"><td>B' + b.id + '</td><td style="color:' + (b.sign < 0 ? '#1d7fe0' : '#c26400') + '">' + (b.sign < 0 ? 'giảm vật liệu' : 'tăng vật liệu') + '</td><td class="num">' + Math.round(b.x) + ', ' + Math.round(b.y) + '</td><td class="num">' + fmt((b.x1 - b.x0) * px, 1) + '×' + fmt((b.y1 - b.y0) * px, 1) + '</td><td class="num">' + fmt(b.zPeak, 0) + '</td><td class="num">' + fmt(b.dDmean * 100, 1) + '%</td><td><button class="sm" data-blob="' + b.id + '">Xem</button></td></tr>'; }).join('') + '</table></div>' : '<div class="mut">Không có vùng nào vượt ngưỡng.</div>';
     }
-    h += '<div class="row" style="margin-top:8px;border-top:1px solid var(--line);padding-top:6px"><label><input type="checkbox" id="mShow"' + (MS.show ? ' checked' : '') + '> hiện lớp đo</label><span style="flex:1"></span><button class="sm" id="mCsv">Xuất CSV</button> <button class="sm" id="mClr">Xoá (ảnh này)</button></div>';
+    h += '<div class="row" style="margin-top:8px;border-top:1px solid var(--line);padding-top:6px"><label><input type="checkbox" id="mShow"' + (MS.show ? ' checked' : '') + '> hiện lớp đo</label><span style="flex:1"></span><button class="sm" id="mPdf" title="Báo cáo một trang A4: ảnh khung đang chọn (như đang hiển thị, có lớp đo) và các bảng. Lưu theo lựa chọn nơi lưu của Xuất (mặc định cạnh ảnh gốc).">Báo cáo PDF</button> <button class="sm" id="mCsv" title="Ghi &lt;tên ảnh&gt;_do.csv theo lựa chọn nơi lưu của Xuất (mặc định cạnh ảnh gốc)">CSV</button> <button class="sm" id="mClr">Xoá (ảnh này)</button></div>';
     h += '<div class="mut" style="font-size:11px;margin-top:4px">Số đo sơ bộ trên ảnh, để so sánh và tìm vùng nghi ngờ. Chiều dày chính thức theo EN 16407-1 và quy trình. Không đo qua line chưa sửa.</div></div>';
   }
   box.innerHTML = h; box.classList.toggle('min', MS.min);
@@ -4931,12 +4944,12 @@ function renderMeasBox(open) {
   on('#mX', function () { box.style.display = 'none'; setTool(null); });
   on('#mMin', function () { MS.min = !MS.min; renderMeasBox(); });
   on('#mStop', function () { setTool(null); });
-  on('#mCsv', measCsv); on('#mClr', measClear);
+  on('#mCsv', measCsv); on('#mPdf', measReportPdf); on('#mClr', measClear);
   var sh = box.querySelector('#mShow'); if (sh) sh.onchange = function () { MS.show = this.checked; renderAll(); };
   ['#mSdd', '#mOfd'].forEach(function (s) { var el = box.querySelector(s); if (el) el.onchange = function () { LS.set(s === '#mSdd' ? 'meas.sdd' : 'meas.ofd', +this.value || 0); renderMeasBox(); renderAll(); }; });
   var zt = box.querySelector('#mZt'); if (zt) zt.onchange = function () { MS.zt = +this.value; LS.set('meas.zt', MS.zt); var A2 = MS.anom[S.cur.id]; if (A2) { A2.blobs = IRD.anomalyBlobs(A2, {zt: MS.zt, minArea: 200}); } renderMeasBox(); renderAll(); };
   box.querySelectorAll('[data-go]').forEach(function (b) { b.onclick = function () { var m = MS.list.find(function (z) { return z.id === +b.dataset.go; }); MS.selMeas = m.id; zoomMeas(m); renderMeasBox(); }; });
-  box.querySelectorAll('[data-del]').forEach(function (b) { b.onclick = function () { MS.list = MS.list.filter(function (z) { return z.id !== +b.dataset.del; }); renderMeasBox(); renderAll(); }; });
+  box.querySelectorAll('[data-del]').forEach(function (b) { b.onclick = function () { MS.list = MS.list.filter(function (z) { return z.id !== +b.dataset.del; }); measSave(S.cur.id); renderMeasBox(); renderAll(); }; });
   box.querySelectorAll('[data-blob]').forEach(function (b) { b.onclick = function () { var A3 = MS.anom[S.cur.id], q = A3.blobs.find(function (z) { return z.id === +b.dataset.blob; }); MS.selBlob = q.id; zoomRect(q.x0, q.y0, q.x1, q.y1, 6); renderMeasBox(); }; });
   box.querySelectorAll('[data-pipe]').forEach(function (b) { b.onclick = function () { var q = MS.pipes[S.cur.id].pipes.find(function (z) { return z.id === +b.dataset.pipe; }), xs = q.center.map(function (c) { return c[0]; }), ys = q.center.map(function (c) { return c[1]; }); zoomRect(Math.min.apply(null, xs) - q.od / 2, Math.min.apply(null, ys) - q.od / 2, Math.max.apply(null, xs) + q.od / 2, Math.max.apply(null, ys) + q.od / 2, 0); }; });
   box.querySelectorAll('[data-track]').forEach(function (b) { b.onclick = function (e) { e.preventDefault(); var tk = MS.pipes[S.cur.id].tracks.find(function (z) { return z.id === +b.dataset.track; }), g = tk.pts.filter(function (q) { return q.ok; }); zoomRect(Math.min.apply(null, g.map(function (q) { return q.ex; })) - 60, Math.min.apply(null, g.map(function (q) { return q.ey; })) - 60, Math.max.apply(null, g.map(function (q) { return q.ex; })) + 60, Math.max.apply(null, g.map(function (q) { return q.ey; })) + 60, 0); }; });
@@ -4952,12 +4965,12 @@ function zoomMeas(m) {
 }
 function measClear() {
   if (!S.cur) return; var id = S.cur.id;
-  MS.list = MS.list.filter(function (m) { return m.img !== id; }); delete MS.pipes[id]; delete MS.anom[id];
+  MS.list = MS.list.filter(function (m) { return m.img !== id; }); delete MS.pipes[id]; delete MS.anom[id]; measSave(id);
   S.panes.forEach(function (p) { if (p.src && p.src.img === id && p.src.key === 'anom') p.src = {img: id, key: 'orig'}; });
   MS.flash = null; renderPaneSel(); renderMeasBox(); renderAll();
 }
 function measForget(id) { MS.list = MS.list.filter(function (m) { return m.img !== id; }); delete MS.pipes[id]; delete MS.anom[id]; renderMeasBox(); }
-function measCsv() {
+async function measCsv() {
   var im = S.cur; if (!im) return; var M = mag(), px = pxmm(im), rows = [['Ảnh', 'Khung đo', 'Loại dòng', 'Mã', 'Cách đo', 'Điểm', 'x mép ngoài', 'y mép ngoài', 'x đỉnh trong', 'y đỉnh trong', 't (px)', 't đỉnh-mép (px)', 't tại tấm (mm)', 'M', 't thật (mm)', 'Khớp mô hình', 'Nghi mỏng', 'Ghi chú']];
   function q2(v, d) { return v == null || v !== v ? '' : (+v).toFixed(d == null ? 2 : d); }
   function pt(src, type, code, how, i, q, note) { var ex = q.emx != null ? q.emx : q.ex, ey = q.emy != null ? q.emy : q.ey; rows.push([im.name, src, type, code, how, i, q2(ex, 1), q2(ey, 1), q2(ex - q.nox * q.t, 1), q2(ey - q.noy * q.t, 1), q2(q.t), q2(q.tRaw != null ? q.tRaw : q.t), q2(q.t * px, 3), q2(M, 3), q2(q.t * px / M, 3), q.fit && q.fit.ok ? 'có' : '', q.thin ? 'có' : '', [note, q.skip, q.burn ? 'nền cháy sát mép' : ''].filter(Boolean).join('; ')]); }
@@ -4972,18 +4985,154 @@ function measCsv() {
   if (A) A.blobs.forEach(function (b) { rows.push([im.name, A.src, 'Vùng bất thường', 'B' + b.id, b.sign < 0 ? 'giảm vật liệu' : 'tăng vật liệu', '', q2(b.x, 0), q2(b.y, 0), '', '', '', '', '', '', '', '', '', 'cỡ ' + q2((b.x1 - b.x0) * px, 1) + ' x ' + q2((b.y1 - b.y0) * px, 1) + ' mm; diện tích ' + b.area + ' px; z ' + q2(b.zPeak, 1) + '; ΔD ' + q2(b.dDmean * 100, 2) + '%']); });
   if (rows.length === 1) { alert('Chưa có phép đo nào trên ảnh này.'); return; }
   var csv = '﻿' + rows.map(function (r) { return r.map(function (c) { c = String(c); return /[",;\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(','); }).join('\r\n');
-  var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], {type: 'text/csv'})); a.download = im.name.replace(/\.tiff?$/i, '') + '_do.csv'; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-  log('Đã xuất ' + a.download + ' (' + (rows.length - 1) + ' dòng)');
+  try { var o = await saveNear(im, im.name.replace(/\.tiff?$/i, '') + '_do.csv', new TextEncoder().encode(csv), 'text/csv'); log('CSV đo: ' + o.name + ' (' + (rows.length - 1) + ' dòng, ' + o.status + (o.dir ? ' → ' + o.dir : '') + ')'); }
+  catch (e) { alert('Lỗi ghi CSV: ' + e.message); }
 }
 
+/* ================= v1.5: lưu phép đo, báo cáo đo PDF, ghi cạnh ảnh gốc, PWA, bắt lỗi, phím tắt ================= */
+/* --- lưu / khôi phục phép đo theo ảnh (localStorage, khoá = tên + cỡ file) --- */
+function measKey(im) { return 'ird.meas15.' + im.name + '|' + (im.file ? im.file.size : im.W + 'x' + im.H); }
+var MKEEP = ['ok', 't', 'tRaw', 'ex', 'ey', 'px', 'py', 'emx', 'emy', 'nox', 'noy', 'cx', 'cy', 'sE', 'sP', 'prom', 'rise', 'lumen', 'outside', 'skip', 'burn', 'angle', 'x0', 'y0', 'tAlong', 'kind', 'how', 'src', 'dClick', 'seg', 'time', 'tMed', 'tMin', 'tMax', 'nValid', 'step'];
+function slim(q) {
+  if (!q || !q.ok) return {ok: false}; var o = {};
+  MKEEP.forEach(function (k) { var v = q[k]; if (v === undefined || v === null) return; o[k] = typeof v === 'number' ? Math.round(v * 1000) / 1000 : v; });
+  if (typeof q.thin === 'boolean') o.thin = q.thin;
+  if (q.fit) o.fit = {ok: !!q.fit.ok, t: q.fit.t};
+  return o;
+}
+function measSave(id) {
+  var im = imgById(id); if (!im) return;
+  var L = MS.list.filter(function (m) { return m.img === id; }).map(function (m) {
+    var o = slim(m);
+    if (m.kind === 'path') { o.pts = m.pts.map(slim); o.path = m.path.map(function (p) { return [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10]; }); o.thinRuns = m.thin; o.blur = m.blur ? {bias: m.blur.bias} : null; }
+    return o;
+  });
+  try { if (L.length) localStorage.setItem(measKey(im), JSON.stringify({v: 1, saved: Date.now(), list: L})); else localStorage.removeItem(measKey(im)); }
+  catch (e) { log('Không lưu được phép đo vào trình duyệt (bộ nhớ đầy?): ' + e.message); }
+}
+function measRestore(im) {
+  try {
+    var o = JSON.parse(localStorage.getItem(measKey(im)) || 'null'); if (!o || !o.list || !o.list.length) return;
+    o.list.forEach(function (m) { if (m.kind === 'path') { m.thin = m.thinRuns || []; delete m.thinRuns; } m.img = im.id; m.id = MS.nextId++; m.restored = true; MS.list.push(m); });
+    log('  Khôi phục ' + o.list.length + ' phép đo đã lưu trong trình duyệt (' + new Date(o.saved).toLocaleString('vi-VN') + '). Xoá bằng "Xoá (ảnh này)" trong bảng đo.');
+  } catch (e) {}
+}
+/* --- ghi file cạnh ảnh gốc theo lựa chọn Xuất (cùng thư mục / thư mục con / thư mục khác / tải về) --- */
+async function saveNear(im, name, bytes, type) {
+  var cfg = Object.assign({}, EXP);
+  if (cfg.where === 'download' || (!window.showDirectoryPicker && !im.dir)) { download(name, bytes, type); return {name: name, status: 'tải về'}; }
+  try {
+    var dir = cfg.where === 'other' && S.outDir ? S.outDir : cfg.where === 'sub' ? await (await srcDirOf(im)).getDirectoryHandle('IRD_xuat', {create: true}) : await srcDirOf(im);
+    if (await fileExists(dir, name) && !confirm('Đã có ' + name + ' trong "' + dir.name + '". Ghi đè?')) return {name: name, status: 'đã có, bỏ qua'};
+    await writeFile(dir, name, bytes); return {name: name, status: 'đã lưu', dir: dir.name};
+  } catch (e) {
+    if (e.name === 'AbortError' || e.message === 'Đã huỷ' || e.name === 'NotAllowedError' || e.name === 'SecurityError') { download(name, bytes, type); return {name: name, status: 'tải về'}; }
+    throw e;
+  }
+}
+/* --- báo cáo đo PDF (1 trang A4): ảnh khung đang chọn kèm lớp đo + bảng --- */
+function drawMeasReport(im, p) {
+  var Wp = 1240, Hp = 1754, cv = document.createElement('canvas'); cv.width = Wp; cv.height = Hp;
+  var c = cv.getContext('2d'), M = 50, F = '"Segoe UI",Arial,"DejaVu Sans",sans-serif', px = pxmm(im), Mg = mag(), info = im.info || {};
+  c.fillStyle = '#fff'; c.fillRect(0, 0, Wp, Hp);
+  function T(s, x, y, sz, o) { o = o || {}; c.font = (o.b ? '600 ' : '') + sz + 'px ' + F; c.fillStyle = o.col || '#1d2330'; c.textAlign = o.al || 'left'; c.fillText(String(s), x, y); }
+  function fit(s, w, sz) { c.font = sz + 'px ' + F; s = String(s); if (c.measureText(s).width <= w) return s; while (s.length > 3 && c.measureText(s + '…').width > w) s = s.slice(0, -1); return s + '…'; }
+  function row(y, cols, xs, ws, sz, o) { cols.forEach(function (t, i) { T(fit(t, ws[i] - 6, sz), xs[i], y, sz, Object.assign({}, o || {}, {al: (o && o.al && o.al[i]) || 'left'})); }); }
+  T('BÁO CÁO ĐO SƠ BỘ TRÊN ẢNH DR', M, 70, 30, {b: 1});
+  T('Image Remove Deadlines v' + IRD.VERSION + ' · PHATECO', Wp - M, 70, 15, {al: 'right', col: '#667085'});
+  var y = 110, kv = [['Ảnh', im.name], ['Khung đo', paneLabel(p)], ['Detector', (info.serial || '–') + (info.source ? ' · ' + info.source : '') + (info.grab ? ' · chụp ' + String(info.grab).replace('T', ' ').slice(0, 16) : '')],
+    ['Điểm ảnh', fmt(px, 4) + ' mm (tại mặt tấm)'], ['Phóng đại', Mg > 1 ? 'M = ' + Mg.toFixed(3) + ' (SDD ' + LS.get('meas.sdd', 0) + ' mm, OFD ' + LS.get('meas.ofd', 0) + ' mm); mm thật = mm tại tấm / M' : 'M = 1 (chưa nhập SDD / OFD): số mm là tại mặt tấm'], ['Ngày lập', new Date().toLocaleString('vi-VN')]];
+  kv.forEach(function (r, i) { T(r[0], M + (i % 2) * 570, y + Math.floor(i / 2) * 26, 14, {col: '#667085'}); T(fit(r[1], 460, 14), M + 100 + (i % 2) * 570, y + Math.floor(i / 2) * 26, 14); });
+  y += 90;
+  // ảnh: khung đang chọn như đang hiển thị (có lớp đo)
+  var sw = p.cv.width, sh = p.cv.height, bw = Wp - 2 * M, bh = 640, s = Math.min(bw / sw, bh / sh), dw = sw * s, dh = sh * s;
+  c.fillStyle = '#000'; c.fillRect(M, y, bw, dh); c.drawImage(p.cv, M + (bw - dw) / 2, y, dw, dh); c.strokeStyle = '#d9dde5'; c.strokeRect(M, y, bw, dh);
+  y += dh + 22; T('Ảnh: khung đang chọn đúng như đang hiển thị (phóng to / vị trí do người đo chọn). Xanh lơ: mép ngoài; vàng: đỉnh tiếp tuyến trong; đỏ: đoạn nghi mỏng.', M, y, 12.5, {col: '#667085'});
+  y += 30;
+  var L = MS.list.filter(function (m) { return m.img === im.id; }), mmH = Mg > 1 ? 't thật (mm)' : 't tại tấm (mm)';
+  T('Phép đo (' + L.length + ')', M, y, 18, {b: 1}); y += 24;
+  var xs = [M, M + 50, M + 330, M + 430, M + 560, M + 700], ws = [50, 280, 100, 130, 140, 440];
+  row(y, ['#', 'Cách đo', 't (px)', mmH, 'nhỏ nhất (px)', 'Ghi chú'], xs, ws, 13, {b: 1}); c.strokeStyle = '#d9dde5'; c.beginPath(); c.moveTo(M, y + 6); c.lineTo(Wp - M, y + 6); c.stroke(); y += 22;
+  var maxRows = 14;
+  L.slice(0, maxRows).forEach(function (m) {
+    var tv = m.kind === 'path' ? m.tMed : m.t, note = m.kind === 'path' ? m.nValid + ' điểm' + (m.thin && m.thin.length ? ', ' + m.thin.length + ' đoạn nghi mỏng' : '') : (m.fit && m.fit.ok ? 'khớp mô hình (đỉnh–mép ' + fmt(m.tRaw, 1) + ')' : 'đỉnh–mép, chưa bù nhoè');
+    if (m.burn || (m.pts && m.pts.some(function (q) { return q.burn; }))) note += '; nền cháy sát mép';
+    if (m.angle != null) note += '; đoạn vẽ lệch ' + fmt(m.angle, 0) + '°';
+    row(y, [m.id, m.how + (m.kind === 'path' ? ' (trung vị)' : ''), fmt(tv, 1), fmt(tv * px / Mg, 2), m.kind === 'path' ? fmt(m.tMin, 1) : '', note], xs, ws, 13); y += 20; });
+  if (!L.length) { T('Không có phép đo tay.', M, y, 13, {col: '#667085'}); y += 20; }
+  if (L.length > maxRows) { T('… và ' + (L.length - maxRows) + ' phép đo khác: xem file CSV.', M, y, 13, {col: '#667085'}); y += 20; }
+  var P = MS.pipes[im.id];
+  if (P && P.pipes.length) {
+    y += 14; T('Ống tự dò (' + P.pipes.length + ')', M, y, 18, {b: 1}); y += 24;
+    var xs2 = [M, M + 60, M + 260, M + 560, M + 860], ws2 = [60, 200, 300, 300, 330];
+    row(y, ['Ống', 'OD', 'Thành, trung vị (px / mm)', 'Nhỏ nhất, đoạn nghi mỏng', 'Hình dạng'], xs2, ws2, 13, {b: 1}); y += 22;
+    P.pipes.slice(0, 6).forEach(function (q) {
+      var tk = q.walls.map(function (w) { return P.tracks.find(function (z) { return z.id === w; }); }), thin = tk.reduce(function (s2, z) { return s2 + z.thin.length; }, 0);
+      row(y, [q.id, fmt(q.od, 0) + ' px = ' + fmt(q.od * px / Mg, 1) + ' mm', tk.map(function (z) { return fmt(z.tMed, 1); }).join(' / ') + ' px = ' + tk.map(function (z) { return fmt(z.tMed * px / Mg, 2); }).join(' / ') + ' mm',
+        fmt(Math.min.apply(null, tk.map(function (z) { return z.tMin; })), 1) + ' px' + (thin ? ', ' + thin + ' đoạn' : ', không có'), q.bent ? 'cong ' + fmt(Math.abs(q.turn), 0) + '°, R ≈ ' + fmt(q.rBend, 0) + ' px' : 'thẳng'], xs2, ws2, 13); y += 20; });
+  }
+  var A = MS.anom[im.id];
+  if (A && A.blobs.length) {
+    y += 14; T('Vùng bất thường (|z| ≥ ' + MS.zt + ', ' + A.blobs.length + ' vùng; 10 vùng nổi bật nhất)', M, y, 18, {b: 1}); y += 24;
+    var xs3 = [M, M + 60, M + 240, M + 420, M + 580, M + 680], ws3 = [60, 180, 180, 160, 100, 460];
+    row(y, ['Vùng', 'Loại', 'Vị trí x, y (px)', 'Cỡ (mm)', 'z', 'ΔD (độ đen)'], xs3, ws3, 13, {b: 1}); y += 22;
+    A.blobs.slice(0, 10).forEach(function (b) { row(y, ['B' + b.id, b.sign < 0 ? 'giảm vật liệu' : 'tăng vật liệu', Math.round(b.x) + ', ' + Math.round(b.y), fmt((b.x1 - b.x0) * px, 1) + ' × ' + fmt((b.y1 - b.y0) * px, 1), fmt(b.zPeak, 0), fmt(b.dDmean * 100, 2) + '%'], xs3, ws3, 13, {col: b.sign < 0 ? '#1d5fb0' : '#a35200'}); y += 20; });
+  }
+  // ghi chú + ô ký
+  var yN = Math.max(y + 20, Hp - 230);
+  ['Số đo sơ bộ trên ảnh, dùng để so sánh và khoanh vùng nghi ngờ; không thay cho phép đo chiều dày chính thức (EN 16407-1, IQI, mẫu bậc).',
+    'Chiều dày = khoảng cách mép ngoài – đỉnh tiếp tuyến trong theo pháp tuyến thành. "Đỉnh–mép, chưa bù nhoè" có thể nhỏ hơn thật 1–3 px; "nền cháy sát mép": mép đo có thể lệch vào trong.',
+    'Nên đo trên ảnh đã sửa line; line chưa sửa nằm dọc thành làm sai số đo.'].forEach(function (t, i) { T(fit('• ' + t, Wp - 2 * M, 12.5), M, yN + i * 20, 12.5, {col: '#475467'}); });
+  var yS = Hp - 140; ['Người đo', 'Người kiểm tra'].forEach(function (t, i) { var x = M + i * 580; c.strokeStyle = '#d9dde5'; c.strokeRect(x, yS, 560, 90); T(t + ':', x + 12, yS + 24, 14, {col: '#667085'}); });
+  T('© ' + new Date().getFullYear() + ' PHATECO · nddung@phateco.com', Wp / 2, Hp - 22, 12, {al: 'center', col: '#98a2b3'});
+  return cv;
+}
+async function measReportPdf() {
+  var im = S.cur; if (!im) return alert('Mở ảnh trước.');
+  var p = measPane(); if (!p || !paneData(p)) return alert('Khung đang chọn chưa có ảnh.');
+  try {
+    busy('Lập báo cáo đo PDF…', 0.5); renderPane(p);
+    var cv = drawMeasReport(im, p), jpg = await canvasJpeg(cv, 0.9), bytes = pdfFromJpeg(jpg, cv.width, cv.height, 'Bao cao do so bo - ' + noAccent(im.name), 'Do va xem so bo');
+    var o = await saveNear(im, im.name.replace(/\.tiff?$/i, '') + '_do.pdf', bytes, 'application/pdf');
+    log('Báo cáo đo: ' + o.name + ' (' + o.status + (o.dir ? ' → ' + o.dir : '') + ')');
+  } catch (e) { alert('Lỗi lập báo cáo đo: ' + e.message); }
+  unbusy();
+}
+/* --- bắt lỗi toàn cục: ghi vào nhật ký để người dùng báo lại --- */
+window.addEventListener('error', function (e) { try { log('Lỗi: ' + (e.message || e.error) + (e.lineno ? ' (dòng ' + e.lineno + ')' : '')); unbusy(); } catch (x) {} });
+window.addEventListener('unhandledrejection', function (e) { try { var r = e.reason; if (r && (r.name === 'AbortError')) return; log('Lỗi: ' + (r && r.message || r)); unbusy(); } catch (x) {} });
+WK.onerror = function (e) { log('Lỗi trong luồng xử lý: ' + (e.message || 'không rõ') + '. Nên tải lại trang (F5).'); Object.keys(RQ).forEach(function (k) { RQ[k].rej(new Error('Luồng xử lý bị lỗi')); delete RQ[k]; }); unbusy(); };
+/* --- phím tắt --- */
+document.addEventListener('keydown', function (e) {
+  if (e.ctrlKey || e.metaKey || e.altKey || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  if (document.querySelector('.modal[style*="flex"]')) return;
+  var k = e.key.toLowerCase();
+  if (k === 'r' && !$('#bRunTop').disabled) { e.preventDefault(); $('#bRunTop').click(); }
+  else if (k === 't') { e.preventDefault(); $('#bFold').click(); }
+  else if (k === 'm') { e.preventDefault(); $('#bMeas').click(); }
+  else if (k === 'p' && S.cur) { e.preventDefault(); startTool('point'); }
+  else if (k === 'd' && S.cur) { e.preventDefault(); startTool('draw'); }
+});
+/* --- chạy được khi mất mạng (khi mở từ trang web) --- */
+(function () {
+  if (!/^https?:$/.test(location.protocol)) return;
+  var sub = /\/v\d+\.\d+\/?/.test(location.pathname);
+  if (!sub && 'serviceWorker' in navigator) {
+    var l = document.createElement('link'); l.rel = 'manifest'; l.href = 'manifest.webmanifest'; document.head.appendChild(l);
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  }
+  S.webOld = (sub ? '../' : './') + 'v1.4/';
+})();
+
 /* ================= About (v1.3) ================= */
-var BUILD_DATE = '23/11/2026';
+var BUILD_DATE = '01/12/2026';
 $('#aboutBody').innerHTML = '<div class="logo">Image Remove Deadlines</div>' +
   '<div class="mut" style="margin-bottom:10px">Sửa line lỗi (dead line, line lệch độ nhạy) trên ảnh DR của tấm NOVO, giữ nguyên thành ống và chỉ thị</div>' +
   '<table><tr><td class="mut">Phiên bản</td><td><b>v' + IRD.VERSION + '</b>' + (BUILD_DATE.indexOf('BUILD') < 0 ? ' · dựng ngày ' + BUILD_DATE : '') + '</td></tr>' +
   '<tr><td class="mut">Detector</td><td>NOVO-22W (đã thử với tấm SN 18024A), TIFF 16-bit không nén</td></tr>' +
   '<tr><td class="mut">Chạy trên</td><td>Chrome hoặc Edge, không cần cài đặt, không cần mạng. Ảnh gốc chỉ được đọc, không bao giờ bị ghi.</td></tr>' +
-  '<tr><td class="mut">Các mốc</td><td>v1.0 sửa line 1 ảnh, ghép ảnh · v1.1 xử lý thư mục, hiệu chuẩn, ngưỡng đánh giá · v1.2 giữ thành ống, báo cáo PDF, HDR / ảnh ghép mở rộng · v1.3 giao diện: nút Chạy trên thanh trên, thu gọn bảng kết quả, About' + (IRD.MEAS ? ' · v1.4 Đo và xem sơ bộ: đo theo đường vẽ, nhiều ống / ống cong, bản đồ bất thường, đo từ một điểm' : '') + '</td></tr>' +
+  '<tr><td class="mut">Các mốc</td><td>v1.0 sửa line 1 ảnh, ghép ảnh · v1.1 xử lý thư mục, hiệu chuẩn, ngưỡng đánh giá · v1.2 giữ thành ống, báo cáo PDF, HDR / ảnh ghép mở rộng · v1.3 giao diện: nút Chạy trên thanh trên, thu gọn bảng kết quả, About · v1.4 Đo và xem sơ bộ: đo theo đường vẽ, nhiều ống / ống cong, bản đồ bất thường, đo từ một điểm · v1.5 lưu phép đo, báo cáo đo PDF, ghi CSV / PDF cạnh ảnh gốc, chạy được khi mất mạng, phím tắt' + (S.webOld ? ' · <a href="' + S.webOld + '">mở bản trước v1.4</a>' : '') + '</td></tr>' +
+  '<tr><td class="mut">Phím tắt</td><td><b>R</b> chạy &amp; chấm · <b>T</b> thu gọn / hiện bảng kết quả · <b>M</b> menu Đo · <b>D</b> đo theo đường vẽ · <b>P</b> đo từ một điểm · <b>F</b> vừa khung · <b>1</b> 1:1 · <b>H</b> soi line · <b>O</b> tô line · <b>Esc</b> thoát đo / đóng hộp</td></tr>' +
   '<tr><td class="mut">Bản quyền</td><td><b>© ' + new Date().getFullYear() + ' PHATECO.</b> Bảo lưu mọi quyền.</td></tr>' +
   '<tr><td class="mut">Liên hệ</td><td><a href="mailto:nddung@phateco.com">nddung@phateco.com</a></td></tr></table>' +
   '<div class="note" style="margin-top:12px">Số đo trên ảnh (chiều dày thành, khoảng cách) là số tại mặt tấm, dùng để so sánh và phát hiện vùng bất thường. Kết quả chính thức theo quy trình (EN 16407-1, ISO 17636-2) và IQI.</div>' +

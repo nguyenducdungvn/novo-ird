@@ -1,0 +1,15 @@
+{
+  "name": "NOVO IRD - Image Remove Deadlines",
+  "short_name": "NOVO IRD",
+  "description": "Sửa line lỗi ảnh DR tấm NOVO, đo chiều dày thành ống, bản đồ bất thường. Xử lý trong máy, chạy được khi mất mạng.",
+  "lang": "vi",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f7f9",
+  "theme_color": "#0b6bcb",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}
