@@ -1,0 +1,1837 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Image Remove Deadlines</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#f4f5f7;--panel:#fff;--ink:#1d2330;--mut:#667085;--line:#d9dde5;--acc:#0b6bcb;--acc2:#e8f1fb;--ok:#18794e;--warn:#b54708;--bad:#b42318;--view:#14171c}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font:13px/1.4 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+button,select,input{font:inherit}
+button{border:1px solid var(--line);background:#fff;border-radius:6px;padding:5px 10px;cursor:pointer;color:var(--ink)}
+button:hover{border-color:var(--acc)}
+button.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+button.pri:hover{filter:brightness(1.08)}
+button:disabled{opacity:.5;cursor:default}
+button.sm{padding:2px 7px;font-size:12px}
+header{height:48px;display:flex;align-items:center;gap:8px;padding:0 12px;background:#fff;border-bottom:1px solid var(--line)}
+header h1{font-size:16px;margin:0 12px 0 0;letter-spacing:.2px}
+header h1 small{font-weight:400;color:var(--mut);font-size:12px;margin-left:6px}
+header .sp{flex:1}
+#app{display:grid;grid-template-columns:390px 1fr;height:calc(100% - 48px)}
+#side{overflow:auto;border-right:1px solid var(--line);background:var(--panel)}
+.sec{border-bottom:1px solid var(--line);padding:10px 12px}
+.sec h2{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--mut);margin:0 0 8px;display:flex;align-items:center;gap:6px}
+.sec h2 .n{background:var(--acc2);color:var(--acc);border-radius:10px;padding:0 7px;font-size:11px;text-transform:none;letter-spacing:0}
+.mut{color:var(--mut)}
+.row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.imgitem{border:1px solid var(--line);border-radius:8px;padding:7px 8px;margin-bottom:6px;cursor:pointer}
+.imgitem.cur{border-color:var(--acc);background:var(--acc2)}
+.imgitem .nm{font-weight:600;word-break:break-all}
+.imgitem .meta{font-size:11.5px;color:var(--mut)}
+.role{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-top:4px}
+.role span{padding:1px 7px;font-size:11.5px;cursor:pointer}
+.role span.on{background:var(--acc);color:#fff}
+table{border-collapse:collapse;width:100%}
+th,td{padding:3px 4px;border-bottom:1px solid #eef0f4;text-align:left;font-size:12px;white-space:nowrap}
+th{color:var(--mut);font-weight:600;position:sticky;top:0;background:#fff}
+tr.sel td{background:#fff7e0}
+#lines tr{cursor:pointer}
+.k-dead{color:var(--bad);font-weight:600}.k-gain{color:var(--warn)}.k-weak{color:#8a6d00}
+.tag{display:inline-block;padding:0 5px;border-radius:4px;font-size:11px;background:#eef0f4}
+.tag.st{background:#d1ecfa;color:#065986}.tag.rl{background:#eef0f4}
+tr.struct td{background:#f0f9ff;color:#475467}
+#pipeInfo .kv{display:grid;grid-template-columns:auto 1fr;gap:2px 10px}
+#pipeInfo li{margin:2px 0}
+.alg{display:flex;align-items:flex-start;gap:6px;margin:3px 0}
+.alg label{flex:1}
+.alg .d{font-size:11.5px;color:var(--mut)}
+.star{color:#d4a106;font-size:14px}
+#main{display:grid;grid-template-rows:auto 1fr auto;min-width:0;min-height:0}
+#tools{display:flex;gap:6px;align-items:center;padding:6px 10px;background:#fff;border-bottom:1px solid var(--line);flex-wrap:wrap}
+#tools .grp{display:flex;gap:4px;align-items:center;padding-right:8px;border-right:1px solid var(--line)}
+#tools .grp:last-child{border-right:0}
+#tools button.on{background:var(--acc2);border-color:var(--acc);color:var(--acc)}
+#viewer{position:relative;background:var(--view);display:grid;gap:2px;min-height:0}
+.pane{position:relative;overflow:hidden;background:#000;min-height:0;min-width:0}
+.pane canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;cursor:grab}
+.pane .lab{position:absolute;left:6px;top:6px;z-index:2}
+.pane .lab select{background:rgba(20,23,28,.85);color:#fff;border:1px solid #444;border-radius:5px;padding:2px 4px;max-width:260px}
+.pane .info{position:absolute;right:6px;bottom:6px;color:#cfd6e3;font-size:11.5px;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:4px;z-index:2;pointer-events:none}
+.pane .swipe{position:absolute;top:0;bottom:0;width:3px;background:#ffd34d;cursor:ew-resize;z-index:3;display:none}
+#empty{position:absolute;inset:0;z-index:5;background:var(--view);display:flex;align-items:center;justify-content:center;color:#aab3c2;text-align:center;flex-direction:column;gap:12px}
+#empty .big{font-size:18px;color:#e6eaf0}
+#bottom{background:#fff;border-top:1px solid var(--line);max-height:38vh;overflow:auto}
+#bottom .hd{display:flex;align-items:center;gap:10px;padding:6px 10px;position:sticky;top:0;background:#fff;z-index:1;border-bottom:1px solid var(--line)}
+#bottom .hd b{font-size:13px}
+#bottom.fold{overflow:hidden}
+#bottom .hd button{white-space:nowrap}
+#bottom .hd>b{white-space:nowrap}
+#scoreHint{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#bottom.fold #scores{display:none}
+#bottom.fold .hd{border-bottom:0}
+#bFold{min-width:96px}
+button.run{background:#18794e;color:#fff;border-color:#18794e}
+button.run:hover{filter:brightness(1.1)}
+.hint0{line-height:1.5}
+.hint0 b{color:var(--ink)}
+#mAbout .box{width:min(560px,94vw)}
+#mAbout .logo{font-size:20px;font-weight:700;color:var(--acc)}
+#mAbout table td{white-space:normal;font-size:12.5px;vertical-align:top}
+#scores td.num{text-align:right;font-variant-numeric:tabular-nums}
+#scores tr.best td{background:#ecfdf3}
+#scores tr.defrow td:first-child{box-shadow:inset 3px 0 0 #d4a106}
+.good{color:var(--ok)}.badv{color:var(--bad)}.midv{color:var(--warn)}
+#busy{position:fixed;inset:0;background:rgba(15,20,30,.35);display:none;align-items:center;justify-content:center;z-index:50}
+#busy .box{background:#fff;border-radius:10px;padding:16px 20px;min-width:360px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+#busy .bar{height:6px;background:#eef0f4;border-radius:3px;margin-top:10px;overflow:hidden}
+#busy .bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+.modal{position:fixed;inset:0;background:rgba(15,20,30,.4);display:none;align-items:center;justify-content:center;z-index:40}
+.modal .box{background:#fff;border-radius:10px;width:min(860px,94vw);max-height:90vh;overflow:auto;padding:16px 20px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.modal h3{margin:0 0 10px;font-size:16px}
+.modal .ft{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.field{margin:8px 0}
+.field>label{display:block;font-weight:600;margin-bottom:3px}
+#log{font:11.5px/1.45 Consolas,monospace;white-space:pre-wrap;color:#344054;max-height:140px;overflow:auto;background:#f8f9fb;border:1px solid var(--line);border-radius:6px;padding:6px;margin-top:6px}
+.note{background:#fffaeb;border:1px solid #fedf89;border-radius:6px;padding:6px 8px;font-size:12px;margin:6px 0}
+.help h4{margin:14px 0 4px}
+.help p,.help li{font-size:13px}
+input[type=range]{width:110px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:12px}
+.kv span:nth-child(odd){color:var(--mut)}
+.bd{display:inline-block;padding:0 6px;border-radius:9px;font-size:11.5px;font-weight:600;white-space:nowrap}.bd-dat{background:#dcfae6;color:#067647}.bd-than_trong{background:#fef0c7;color:#93370d}.bd-chi_xem{background:#fee4e2;color:#b42318}.bd-na{background:#eef0f4;color:#667085}
+#fdTable td{white-space:normal;vertical-align:top}
+.mwrap{position:relative;display:inline-block}
+#bMeas.on{background:var(--acc2);border-color:var(--acc);color:var(--acc)}
+.mmenu{display:none;position:absolute;right:0;top:calc(100% + 4px);width:440px;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.18);z-index:60;padding:4px}
+.mmenu .mi{padding:7px 10px;border-radius:6px;cursor:pointer}
+.mmenu .mi:hover{background:var(--acc2)}
+.mmenu .mi .mut{font-size:11.5px;margin-top:2px;line-height:1.35}
+.mmenu .sm2{padding:5px 10px}
+.mmenu .msep{border-top:1px solid var(--line);margin:4px 0}
+#measBox{display:none;position:absolute;right:8px;top:40px;width:400px;max-height:62%;overflow:auto;background:rgba(255,255,255,.97);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.35);z-index:6;font-size:12px}
+#measBox.min{width:300px}
+#measBox .mhd{display:flex;align-items:center;gap:6px;padding:6px 8px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff;z-index:1;cursor:move;user-select:none}
+#measBox .mbody{padding:6px 8px}
+#measBox .msec{font-weight:600;margin:10px 0 3px}
+#measBox .msec .n{background:var(--acc2);color:var(--acc);border-radius:10px;padding:0 7px;font-size:11px}
+#measBox table.mt{table-layout:auto}
+#measBox table.mt td,#measBox table.mt th{font-size:11.5px;padding:2px 3px;vertical-align:top;white-space:normal}
+#measBox td.num{text-align:right;font-variant-numeric:tabular-nums}
+#measBox tr.sel td{background:#fff7e0}
+#measBox input{padding:1px 3px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Image Remove Deadlines <small id="ver"></small></h1>
+  <button class="pri" id="bOpen" title="Mở một hoặc nhiều ảnh TIFF 16-bit của NOVO (ảnh gốc chỉ được đọc)">Mở ảnh…</button>
+  <button class="run" id="bRunTop" disabled title="Chạy các thuật toán đã tích (mục Thuật toán) và chấm điểm cho ảnh đang chọn. Giống nút Chạy &amp; chấm điểm ở cuối thanh bên.">▶ Chạy &amp; chấm điểm</button>
+  <button id="bCal" title="Chọn thư mục Detectors\[số seri] chứa 18024A.xml và các bộ hiệu chuẩn">Thư mục hiệu chuẩn…</button>
+  <button id="bFolder" title="Chọn một thư mục (hoặc kéo thả thư mục vào cửa sổ): app tự tìm ảnh, tự gom ảnh cùng vị trí, tự dùng thư mục Hieu chuan nếu có, bỏ qua ảnh đã làm">Xử lý thư mục…</button>
+  <span class="sp"></span>
+  <button id="bHelp">Hướng dẫn</button>
+  <button id="bAbout" title="Thông tin phiên bản và bản quyền">About</button>
+  <input type="file" id="fOpen" accept=".tif,.tiff" multiple hidden>
+  <input type="file" id="fCal" webkitdirectory multiple hidden>
+</header>
+<div id="app">
+  <aside id="side">
+    <div class="sec">
+      <h2>Ảnh <span class="n" id="nImg">0</span></h2>
+      <div id="imgs"></div>
+    </div>
+    <div class="sec">
+      <h2>Hiệu chuẩn detector</h2>
+      <div class="row" style="margin-bottom:6px"><span>Dùng</span><select id="calMode" title="Tự động: sửa thử có và không có hiệu chuẩn, chọn cách ít sót line hơn">
+        <option value="auto">Tự động: so sánh có / không, chọn cách tốt hơn</option><option value="on">Luôn dùng</option><option value="off">Không dùng</option></select></div>
+      <div id="calInfo" class="mut"></div>
+      <div id="calCmp" style="margin-top:6px"></div>
+    </div>
+    <div class="sec">
+      <h2>Bản đồ line lỗi <span class="n" id="nLines">0</span></h2>
+      <div class="row" style="margin-bottom:6px">
+        <span title="Ngưỡng dò = k × nhiễu của profile">Độ nhạy k</span><input type="range" id="kSens" min="4" max="12" step="0.5" value="6"><span id="kSensV">6</span>
+        <span title="Nới mỗi line thêm n điểm ảnh mỗi bên (mép line thường bị ảnh hưởng một phần)">Nới</span>
+        <select id="dil"><option>0</option><option>1</option><option selected>2</option><option>3</option><option>4</option></select>
+      </div>
+      <div class="row" style="margin-bottom:6px">
+        <span>Line hiệu chuẩn</span>
+        <select id="policy" title="Cách dùng line lấy từ ảnh hiệu chuẩn">
+          <option value="confirm">Lấy khi chết (≥20%) hoặc ảnh xác nhận</option>
+          <option value="all">Lấy tất cả</option>
+        </select>
+        <button class="sm" id="bRedetect">Dò lại</button>
+      </div>
+      <div class="row" style="margin-bottom:6px"><label title="Dải chỉ thấy trên ảnh mà trôi theo vật, đổi dấu, quá rộng, hoặc được mô hình thành ống giải thích, sẽ không bị sửa (giữ nguyên thành ống, mép vật). Line có trong hiệu chuẩn hoặc lặp lại ở nhiều cảnh luôn được sửa."><input type="checkbox" id="guardOn" checked> Bảo vệ cấu trúc vật (thành ống, mép vật)</label></div>
+      <div style="max-height:250px;overflow:auto"><table id="lines"><thead><tr><th></th><th>#</th><th>Vị trí</th><th>Rộng</th><th>Nguồn</th><th>Loại</th><th title="v1.2: line lỗi của tấm, hay dải giống cấu trúc vật (thành ống, mép vật) được giữ nguyên. Rê chuột để xem lý do.">Phân xử</th><th>Lệch</th></tr></thead><tbody></tbody></table></div>
+      <div id="linesNote" class="mut" style="margin-top:4px;font-size:11.5px"></div>
+    </div>
+    <div class="sec">
+      <h2>Ống &amp; gợi ý chụp ảnh 2</h2>
+      <div id="pipeInfo" class="mut"></div>
+    </div>
+    <div class="sec">
+      <h2>Thuật toán</h2>
+      <div id="algs"></div>
+      <div id="fuseBox" style="display:none;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)">
+        <div style="font-weight:600;margin-bottom:4px">Ghép nhiều ảnh <span class="mut" style="font-weight:400" id="fuseInfo"></span></div>
+        <div id="fuseAlgs"></div>
+        <div class="row" style="margin-top:4px"><span class="mut">Chỗ mọi ảnh đều lỗi dùng</span><select id="fallback"></select></div>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="pri" id="bRun" disabled>Chạy &amp; chấm điểm</button>
+        <label class="mut" title="Bỏ chấm điểm để chạy nhanh"><input type="checkbox" id="chkEval" checked> chấm điểm</label>
+      </div>
+      <div id="log"></div>
+    </div>
+  </aside>
+  <section id="main">
+    <div id="tools">
+      <div class="grp"><span class="mut">Khung</span>
+        <button data-lay="1">1</button><button data-lay="2" class="on">2</button><button data-lay="4">4</button>
+        <button id="bSwipe" title="So sánh trượt hai kết quả trong một khung">Trượt</button></div>
+      <div class="grp">
+        <button id="bFit" title="Vừa khung (phím F)">Vừa khung</button><button id="b11" title="1 điểm ảnh = 1 điểm màn hình (phím 1)">1:1</button>
+        <button id="bSync" class="on" title="Đồng bộ thu phóng, kéo giữa các khung">Đồng bộ</button></div>
+      <div class="grp">
+        <button id="bHp" title="Lọc thông cao để soi line lỗi còn sót (phím H)">Soi line</button>
+        <button id="bOv" class="on" title="Tô vị trí line lỗi (phím O)">Tô line</button>
+        <button id="bInv" title="Đảo đen trắng">Đảo</button></div>
+      <div class="grp"><span class="mut">Mức</span><input type="range" id="wlC" min="0" max="1000" value="500" title="Tâm cửa sổ"><input type="range" id="wlW" min="1" max="1000" value="500" title="Độ rộng cửa sổ"><button class="sm" id="bAuto">Tự động</button></div>
+    </div>
+    <div id="viewer"><div id="empty"><div class="big">Mở ảnh TIFF của NOVO để bắt đầu</div><div>Ảnh gốc không bao giờ bị sửa. Ảnh đã xử lý được xuất ra file mới.</div><div><button class="pri" id="bOpen2">Mở ảnh…</button></div></div></div>
+    <div id="bottom">
+      <div class="hd"><b>Kết quả và chấm điểm</b><span class="mut" id="scoreHint">Chạy thuật toán để so sánh. Điểm thấp = tốt. ★ = gợi ý.</span><button id="bFold" title="Thu gọn / mở rộng bảng kết quả để khung xem ảnh rộng hơn">▾ Thu gọn</button>
+        <button id="bReport" disabled title="Báo cáo PDF một trang cho kết quả đang chọn: trước/sau, line đã sửa, thành ống (profile, chiều dày), gợi ý chụp ảnh 2. Lưu cạnh ảnh gốc theo cách lưu đã chọn khi xuất.">Báo cáo PDF…</button> <button id="bExport" disabled>Xuất ảnh đang chọn…</button></div>
+      <table id="scores"><thead><tr>
+        <th>Kết quả</th><th title="Thời gian chạy">Thời gian</th>
+        <th title="Cấy chấm tròn và vết nứt giả (tương phản 10%) vào dải thử, xem kết quả giữ lại bao nhiêu % độ tương phản. 100% = giữ nguyên.">Giữ chỉ thị (chấm / nứt)</th>
+        <th title="Sai số so với ảnh thật trên dải thử (line chết giả / line lệch độ nhạy giả), đơn vị = nhiễu điểm ảnh. Nhỏ = tốt.">Sai số tự thử (chết / nhạy)</th>
+        <th title="Độ nhám trong vùng sửa so với vùng bên cạnh. 1 = giống thật; < 1 = trơn (mất hạt nhiễu); > 1 = nhiễu hơn.">Độ nhám</th>
+        <th title="Độ lệch còn lại của line so với hàng kề (đơn vị nhiễu phép đo). < 3 là khó thấy.">Lệch còn lại TB / max</th>
+        <th title="v1.2, khi app tìm thấy ống: cấy line giả lên mép ngoài, giữa thành và đỉnh tiếp tuyến trong của thành ống, sửa, rồi đo % độ cao đỉnh thành còn giữ được và độ lệch chiều dày (px). 100% / 0 px là tốt nhất.">Giữ thành ống</th>
+        <th title="Đạt / Dùng thận trọng / Chỉ để xem: xem Hướng dẫn → Ngưỡng dùng được">Đánh giá</th><th title="Tổng hợp: sai số + độ nhám + lệch còn lại + phần chỉ thị bị mất. Thấp = tốt.">Điểm</th><th></th></tr></thead><tbody></tbody></table>
+    </div>
+  </section>
+</div>
+
+<div id="busy"><div class="box"><div id="busyT">Đang xử lý…</div><div class="bar"><i id="busyB"></i></div></div></div>
+
+<div class="modal" id="mExport"><div class="box">
+  <h3>Xuất ảnh đã xử lý</h3>
+  <div class="kv" id="exInfo"></div>
+  <div class="field"><label>Tên file</label>
+    <div class="row">Hậu tố <input id="exSuf" size="10" value="IRD"> <label><input type="checkbox" id="exAlgo"> thêm mã thuật toán</label> <label><input type="checkbox" id="exOrig"> xuất thêm bản _thegoc</label> <label title="Báo cáo 1 trang: trước/sau, line đã sửa, thành ống, gợi ý ảnh 2"><input type="checkbox" id="exPdf" checked> kèm báo cáo PDF</label></div>
+    <div id="exEx" style="margin-top:4px"></div></div>
+  <div class="field"><label>Nơi lưu</label>
+    <label><input type="radio" name="exWhere" value="same" checked> Cùng thư mục với ảnh gốc</label><br>
+    <label><input type="radio" name="exWhere" value="other"> Thư mục khác: </label><button class="sm" id="exDir">Chọn…</button> <span id="exDirN" class="mut"></span><br>
+    <label><input type="radio" name="exWhere" value="download"> Tải về (thư mục Tải xuống)</label><br>
+    <label><input type="checkbox" id="exOver"> Ghi đè nếu file đã có (không tích: hỏi trước)</label></div>
+  <div class="note">Nên giữ bản <b>_IRD</b> (ảnh dẫn xuất DERIVED, mã ảnh mới, ghi thuật toán đã dùng). Bản <b>_thegoc</b> trùng mã ảnh với ảnh gốc; chỉ bật khi thật cần. Ảnh gốc không bao giờ bị ghi đè.</div>
+  <div class="ft"><button id="exCancel">Huỷ</button><button class="pri" id="exGo">Xuất</button></div>
+</div></div>
+
+<div class="modal" id="mFolder"><div class="box" style="width:min(1100px,96vw)">
+  <h3>Xử lý thư mục</h3>
+  <div class="row"><button class="pri" id="fdPick">Chọn thư mục ảnh…</button><b id="fdName"></b><label><input type="checkbox" id="fdRec"> gồm thư mục con</label><button class="sm" id="fdRescan">Đọc lại</button></div>
+  <div id="fdCal" class="note">Chưa chọn thư mục.</div>
+  <div class="field" style="display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:center">
+    <span>Hậu tố</span><span><input id="fdSuf" size="10" value="IRD"> <span id="fdEx" class="mut"></span></span>
+    <span>Lưu</span><span><label><input type="radio" name="fdWhere" value="same" checked> cạnh ảnh gốc</label> <label><input type="radio" name="fdWhere" value="sub"> thư mục con IRD_xuat (cạnh ảnh gốc)</label> <label><input type="checkbox" id="fdOrig"> xuất thêm bản _thegoc</label> <label><input type="checkbox" id="fdPdf" checked> báo cáo PDF mỗi ảnh</label> <label title="Mỗi nhóm cùng đối tượng: _HDR-IRD khi để nguyên tấm và chụp nhiều mức thời gian; _MER-IRD khi chụp dịch / xoay tấm để ghép thành ảnh rộng hơn"><input type="checkbox" id="fdGroup" checked> file nhóm HDR-IRD / MER-IRD</label></span>
+    <span>Thuật toán</span><span>1 ảnh <select id="fdAlg"></select> · ghép <select id="fdFuse"></select> · khi có ảnh phụ <select id="fdPrefer"><option value="auto">tự động: thử ghép, 1 ảnh, ghép lai rồi chọn (HDR / ghép mở rộng ra file nhóm riêng)</option><option value="hdr">trộn HDR vào cả file _IRD từng ảnh</option><option value="fuse">luôn ghép</option><option value="single">chỉ sửa 1 ảnh</option></select> · hiệu chuẩn <select id="fdCalMode"><option value="auto">Tự động (so sánh có/không)</option><option value="on">Luôn dùng</option><option value="off">Không dùng</option></select></span>
+    <span>Chạy lại</span><span><label><input type="checkbox" id="fdRetry"> làm lại file lỗi lần trước</label> <label><input type="checkbox" id="fdUpd"> cập nhật ảnh cũ khi có ảnh mới cùng nhóm</label> <label><input type="checkbox" id="fdOver"> ghi đè file kết quả đã có</label></span>
+  </div>
+  <div id="fdSum" class="mut"></div>
+  <div style="max-height:44vh;overflow:auto;margin-top:6px"><table id="fdTable"><thead><tr><th>Nhóm</th><th>Ảnh</th><th>Trạng thái trước</th><th>Ảnh phụ dùng</th><th>Hiệu chuẩn</th><th>Đánh giá</th><th>Kết quả</th></tr></thead><tbody></tbody></table></div>
+  <div class="ft"><span class="mut" style="margin-right:auto">Nhật ký: IRD_nhat_ky.csv · trạng thái: IRD_trang_thai.json (trong thư mục đã chọn)</span><button id="fdClose">Đóng</button><button class="pri" id="fdGo" disabled>Xử lý</button></div>
+</div></div>
+
+<div class="modal" id="mHelp"><div class="box help" id="helpBody"></div></div>
+<div class="modal" id="mAbout"><div class="box" id="aboutBody"></div></div>
+
+<script id="core">/*CORE*/</script>
+<script id="wsrc" type="text/plain">/*WORKER*/</script>
+<script>
+'use strict';
+/* ================= trạng thái ================= */
+var S = {imgs: [], cur: null, results: [], panes: [], lay: 2, sync: true, hp: false, ov: true, inv: false, swipe: false, swipePos: 0.5,
+  view: {cx: 0, cy: 0, sc: 0.3}, wl: null, outDir: null, cal: null, sel: null, nextId: 1};
+var $ = function (s) { return document.querySelector(s); };
+var LS = {get: function (k, d) { try { var v = localStorage.getItem('ird.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set: function (k, v) { try { localStorage.setItem('ird.' + k, JSON.stringify(v)); } catch (e) {} }};
+var DEF = LS.get('default', {single: 'auto', fuse: 'replace', fallback: 'auto'});
+$('#ver').textContent = 'v' + IRD.VERSION;
+function log(t) { var el = $('#log'); el.textContent += (el.textContent ? '\n' : '') + t; el.scrollTop = 1e9; }
+function fmt(v, d) { return v == null || v !== v ? '–' : v.toFixed(d == null ? 1 : d); }
+function pct(v) { return v == null || v !== v ? '–' : Math.round(v * 100) + '%'; }
+function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); }
+
+/* ================= worker ================= */
+var WK = new Worker(URL.createObjectURL(new Blob([$('#core').textContent + '\n' + $('#wsrc').textContent], {type: 'text/javascript'})));
+var RQ = {}, rq = 1;
+WK.onmessage = function (e) {
+  var m = e.data, h = RQ[m.rid]; if (!h) return;
+  if (m.type === 'progress') { busy(m.text, m.p); if (h.onProgress) h.onProgress(m); }
+  else if (m.type === 'result' || m.type === 'reg') { if (h.onItem) h.onItem(m); }
+  else if (m.type === 'done') { delete RQ[m.rid]; h.res(m); }
+  else if (m.type === 'error') { delete RQ[m.rid]; h.rej(new Error(m.msg)); console.error(m.stack); }
+};
+function call(msg, tr, onItem) {
+  return new Promise(function (res, rej) { var id = rq++; msg.rid = id; RQ[id] = {res: res, rej: rej, onItem: onItem}; WK.postMessage(msg, tr || []); });
+}
+function busy(t, p) { $('#busy').style.display = 'flex'; $('#busyT').textContent = t; $('#busyB').style.width = Math.round((p || 0) * 100) + '%'; }
+function unbusy() { $('#busy').style.display = 'none'; }
+
+/* ================= mở ảnh ================= */
+$('#bOpen').onclick = $('#bOpen2').onclick = async function () {
+  if (window.showOpenFilePicker) {
+    var hs; try { hs = await window.showOpenFilePicker({multiple: true, id: 'ird-open', types: [{description: 'Ảnh TIFF', accept: {'image/tiff': ['.tif', '.tiff']}}]}); } catch (e) { return; }
+    var items = []; for (var i = 0; i < hs.length; i++) items.push({file: await hs[i].getFile(), fh: hs[i]});
+    openItems(items);
+  } else $('#fOpen').click();
+};
+$('#fOpen').onchange = function () { openItems(Array.from(this.files).map(function (f) { return {file: f}; })); this.value = ''; };
+document.addEventListener('dragover', function (e) { e.preventDefault(); });
+document.addEventListener('drop', async function (e) {
+  e.preventDefault();
+  var its = Array.from(e.dataTransfer.items || []).filter(function (it) { return it.kind === 'file'; });
+  var hp = its.map(function (it) { try { return it.getAsFileSystemHandle ? it.getAsFileSystemHandle() : null; } catch (x) { return null; } });
+  var fs = its.map(function (it) { return it.getAsFile(); });
+  var items = [];
+  for (var i = 0; i < its.length; i++) {
+    var h = null; try { h = await hp[i]; } catch (x) {}
+    if (h && h.kind === 'directory') { openFolderModal(h); return; }
+    if (fs[i] && /\.tiff?$/i.test(fs[i].name)) items.push({file: fs[i], fh: h});
+  }
+  if (items.length) openItems(items);
+});
+function isDarkName(n) { return /(black|dark|\bnen\b|flat)/i.test(n); }
+async function openItems(items) {
+  try {
+    for (var i = 0; i < items.length; i++) {
+      var file = items[i].file;
+      if (isDarkName(file.name) && !confirm(file.name + ' có vẻ là ảnh nền/ảnh tối. Vẫn mở như ảnh chụp?')) continue;
+      busy('Đọc ' + file.name + '…', i / items.length);
+      var buf = await file.arrayBuffer(), T = IRD.readTiff(buf.slice(0)), id = S.nextId++;
+      var r = await call({cmd: 'load', id: id, buf: buf, name: file.name}, [buf]); await ensureLearn(r.info && r.info.serial);
+      var img = {id: id, name: file.name, file: file, fh: items[i].fh || null, dir: items[i].dir || null, T: T, W: r.W, H: r.H, info: r.info, role: 'main', lines: [], fit: null};
+      var mi0 = S.imgs.find(function (x) { return x.role === 'main'; });
+      if (mi0) { img.role = sameObject(stemTokens(mi0.name), stemTokens(file.name)) ? 'other' : 'off'; if (img.role === 'off') log('  ' + file.name + ' khác tên đối tượng với ảnh chính ' + mi0.name + ': không ghép (bấm "Ảnh phụ" nếu muốn ghép).'); }
+      S.imgs.push(img);
+      log('Đã mở ' + file.name + ' (' + r.W + '×' + r.H + (r.info.novo ? ', NOVO ' + (r.info.serial || '') + ', ' + (r.info.source || '') + ', chụp ' + (r.info.grab || '').replace('T', ' ').slice(0, 19) : ', không có thẻ NOVO') + ')');
+      if (!r.info.novo) log('  Cảnh báo: file không có thẻ XML của NOVO. Vẫn xử lý được, nhưng bản xuất có thể không mở được bằng phần mềm hãng.');
+      await detect(img);
+    }
+    if (!S.cur && S.imgs.length) setCur(S.imgs[0]);
+    else renderSide();
+    autoWL(); fitView(); renderAll();
+  } catch (err) { alert('Lỗi mở ảnh: ' + err.message); }
+  unbusy();
+}
+var openFiles = function (files) { return openItems(files.map(function (f) { return {file: f}; })); };
+function mainImg() { return S.imgs.find(function (x) { return x.role === 'main'; }); }
+function setCur(img) {
+  S.cur = img; S.sel = null;
+  if (!S.panes.length) buildPanes();
+  S.panes.forEach(function (p, i) { p.src = i === 0 ? {img: img.id, key: 'orig'} : (bestFor(img) || {img: img.id, key: 'orig'}); });
+  renderPaneSel(); renderSide(); renderScores(); renderCal(); autoWL(); fitView(); renderAll(); renderMeasBox();
+}
+function bestFor(img) {
+  var rs = S.results.filter(function (r) { return r.img === img.id; });
+  if (!rs.length) return null;
+  rs.sort(function (a, b) { return (a.metrics.score == null ? 99 : a.metrics.score) - (b.metrics.score == null ? 99 : b.metrics.score); });
+  return {img: img.id, key: rs[0].key};
+}
+
+/* ================= hiệu chuẩn ================= */
+/* entries: [{name, path, getFile()}] lấy từ chọn thư mục (input) hoặc từ thư mục Hieu chuan trong thư mục ảnh */
+var CAL_DIR_RE = /^(hieu[\s_-]*chuan|calib(ration)?|detectors?)$/i;
+function noAccent(s) { return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D'); }
+function isCalDirName(n) { return CAL_DIR_RE.test(noAccent(n).trim()); }
+async function tiffHead(file) { // đọc kích thước TIFF từ phần đầu file (không đọc cả ảnh)
+  try { var b = await file.slice(0, Math.min(file.size, 16)).arrayBuffer(); var dv = new DataView(b), le = dv.getUint8(0) === 0x49, off = dv.getUint32(4, le);
+    var hb = await file.slice(off, off + 2 + 12 * 40).arrayBuffer(), hv = new DataView(hb), n = hv.getUint16(0, le), W = 0, H = 0;
+    for (var i = 0; i < n && 2 + 12 * i + 12 <= hb.byteLength; i++) { var t = hv.getUint16(2 + 12 * i, le), ty = hv.getUint16(4 + 12 * i, le), v = ty === 3 ? hv.getUint16(10 + 12 * i, le) : hv.getUint32(10 + 12 * i, le); if (t === 256) W = v; if (t === 257) H = v; }
+    return {W: W, H: H}; } catch (e) { return {W: 0, H: 0}; }
+}
+async function loadCalibEntries(entries, auto, srcLabel) {
+  var xml = null, xmlE = null;
+  for (var i = 0; i < entries.length; i++) {
+    var e = entries[i]; if (!/\.xml$/i.test(e.name) || /defects|lookout/i.test(e.name)) continue;
+    var t = await (await e.getFile()).text(); if (/CorrectionBundles/.test(t)) { xml = t; xmlE = e; break; }
+  }
+  var tifs = entries.filter(function (e) { return /\.tiff?$/i.test(e.name); });
+  var info = {src: srcLabel || '', mode: xml ? 'xml' : 'noxml', files: []};
+  var msg;
+  if (xml) {
+    var dx = IRD.parseDetectorXml(xml);
+    function findPix(b, p) { if (!p) return null; var c = tifs.filter(function (e) { return e.name === p.file; }); return c.find(function (e) { return (e.path || '').indexOf(b.name) >= 0; }) || c[0] || null; }
+    var bundles = dx.bundles.filter(function (b) { return b.pixmaps.some(function (p) { return p.i === 1 && findPix(b, p); }); });
+    if (!bundles.length) {
+      if (tifs.length) { info.mode = 'noxml'; info.note = 'Có file XML nhưng không thấy ảnh của bộ hiệu chuẩn nào trong XML; dùng các ảnh TIF có trong thư mục.'; }
+      else throw new Error('Có file XML (' + xmlE.name + ') nhưng không có ảnh hiệu chuẩn (pixmap….tif) của bộ nào.');
+    } else {
+      var pick = bundles.find(function (b) { return b.name === dx.current; }) || bundles.slice().sort(function (a, b) { return String(b.pixmaps[0].date).localeCompare(String(a.pixmaps[0].date)); })[0];
+      if (!auto && bundles.length > 1) {
+        var list = bundles.map(function (b, i) { return (i + 1) + '. ' + b.name + ' (' + b.source + ')' + (b.name === dx.current ? '  ← đang dùng' : ''); }).join('\n');
+        var ans = prompt('Chọn bộ hiệu chuẩn (số thứ tự):\n' + list, String(bundles.indexOf(pick) + 1));
+        if (ans === null) return null; var n = parseInt(ans, 10); if (n >= 1 && n <= bundles.length) pick = bundles[n - 1];
+      }
+      var dk = pick.pixmaps.find(function (p) { return p.i === 1; }), lt = pick.pixmaps.find(function (p) { return p.i === 2; });
+      var eD = findPix(pick, dk), eL = findPix(pick, lt);
+      busy('Đọc ảnh hiệu chuẩn ' + pick.name + '…', 0.1);
+      var bD = await (await eD.getFile()).arrayBuffer(), bL = eL ? await (await eL.getFile()).arrayBuffer() : null;
+      var r = await call({cmd: 'calib', dark: bD, light: bL, roi: dx.roi, bundle: pick.name, serial: dx.serial, date: (lt || dk).date, files: [xmlE.name, eD.name].concat(eL ? [eL.name] : [])}, [bD].concat(bL ? [bL] : []));
+      info.files = [xmlE.name, eD.name].concat(eL ? [eL.name] : []); info.current = dx.current; info.source = pick.source; info.hasLight = !!eL;
+      S.cal = Object.assign(r.cal, {info: info});
+      msg = 'Hiệu chuẩn: ' + pick.name + ' (' + pick.source + '), ' + r.cal.lines.length + ' cột/hàng lỗi.' + (eL ? '' : ' Không có ảnh sáng: chỉ dùng ảnh tối.');
+    }
+  }
+  if (info.mode === 'noxml') {
+    var heads = [];
+    for (var j = 0; j < tifs.length; j++) { var f = await tifs[j].getFile(), h = await tiffHead(f); if (h.W && h.H) heads.push({e: tifs[j], f: f, W: h.W, H: h.H}); }
+    // ảnh hiệu chuẩn có kích thước khung detector (khác ảnh chụp đã cắt): chọn kích thước xuất hiện nhiều nhất, lớn nhất
+    heads.sort(function (a, b) { return b.W * b.H - a.W * a.H; });
+    var big = heads.filter(function (h) { return h.W === heads[0].W && h.H === heads[0].H; });
+    if (!big.length) throw new Error('Không thấy ảnh hiệu chuẩn (TIF) trong thư mục hiệu chuẩn.');
+    if (big.length > 2) big = big.sort(function (a, b) { return b.f.lastModified - a.f.lastModified; }).slice(0, 2);
+    busy('Đọc ' + big.length + ' ảnh hiệu chuẩn (không có XML)…', 0.1);
+    var bufs = []; for (var q = 0; q < big.length; q++) bufs.push(await big[q].f.arrayBuffer());
+    var r2 = await call({cmd: 'calib', pix: bufs, files: big.map(function (b) { return b.e.name; })}, bufs);
+    info.files = big.map(function (b) { return b.e.name; }); info.hasLight = r2.cal.lightMedian != null;
+    S.cal = Object.assign(r2.cal, {info: info});
+    msg = 'Hiệu chuẩn (không có XML): ' + info.files.join(', ') + ', ' + r2.cal.lines.length + ' cột/hàng lỗi. Vùng cắt sẽ được dò theo ảnh.' + (info.hasLight ? '' : ' Chỉ có ảnh tối.');
+  }
+  log(msg); unbusy(); return S.cal;
+}
+$('#bCal').onclick = function () { $('#fCal').click(); };
+$('#fCal').onchange = async function () {
+  var files = Array.from(this.files); this.value = '';
+  var entries = files.map(function (f) { return {name: f.name, path: f.webkitRelativePath || f.name, getFile: function () { return Promise.resolve(f); }}; });
+  try { var c = await loadCalibEntries(entries, false, files[0] ? (files[0].webkitRelativePath || '').split('/')[0] : ''); if (c) { LS.set('cal', c); renderCal(); await redetectAll(); } }
+  catch (err) { alert('Lỗi nạp hiệu chuẩn: ' + err.message); }
+  unbusy();
+};
+async function redetectAll() { for (var j = 0; j < S.imgs.length; j++) await detect(S.imgs[j]); unbusy(); renderSide(); renderScores(); renderCal(); renderAll(); }
+function renderCal() {
+  var c = S.cal, el = $('#calInfo');
+  if (!c) { el.innerHTML = 'Chưa nạp. Không bắt buộc, nhưng nên có: line thấy rõ trên ảnh hiệu chuẩn mà khó thấy trên phim (sát mép vật, vùng sáng) vẫn được sửa. Xem <a href="#" id="lnkHelpCal">Hướng dẫn → Hiệu chuẩn</a>.'; var a = $('#lnkHelpCal'); if (a) a.onclick = function (e) { e.preventDefault(); openHelp('h-cal'); }; }
+  else {
+    var cols = c.lines.filter(function (l) { return l.ddir === 'col'; }), rows = c.lines.filter(function (l) { return l.ddir === 'row'; }), inf = c.info || {};
+    el.innerHTML = '<div class="kv"><span>Detector</span><span>' + esc(c.serial || '(không rõ, không có XML)') + '</span><span>Bộ</span><span>' + esc(c.bundle || '') + (inf.current && c.bundle === inf.current ? ' <span class="tag">đang dùng</span>' : '') + '</span>' +
+      (inf.source ? '<span>Nguồn</span><span>' + esc(inf.source) + '</span>' : '') + '<span>File</span><span>' + esc((inf.files || []).join(', ')) + '</span>' +
+      '<span>Cột lỗi</span><span>' + cols.map(function (l) { return l.a + (l.b > l.a ? '–' + l.b : ''); }).join(', ') + '</span>' +
+      (rows.length ? '<span>Hàng lỗi</span><span>' + rows.map(function (l) { return l.a + (l.b > l.a ? '–' + l.b : ''); }).join(', ') + '</span>' : '') + '</div>' +
+      '<div class="row" style="margin-top:4px"><button class="sm" id="bCalOff">Bỏ hiệu chuẩn</button></div>';
+    $('#bCalOff').onclick = async function () { S.cal = null; LS.set('cal', null); await call({cmd: 'clearCalib'}); renderCal(); await redetectAll(); };
+  }
+  var im = S.cur, cc = $('#calCmp');
+  if (!im || !im.cmp) { cc.innerHTML = ''; return; }
+  var k = im.cmp, V = {better: ['Có hiệu chuẩn tốt hơn', 'good'], same: ['Như nhau', 'midv'], worse: ['Không hiệu chuẩn tốt hơn', 'badv']}[k.verdict];
+  cc.innerHTML = '<div style="font-weight:600;margin-bottom:2px">So sánh trên ' + esc(im.name) + ': <span class="' + V[1] + '">' + V[0] + '</span></div>' +
+    '<div class="kv"><span>Có hiệu chuẩn</span><span>còn sót ' + k.withLeft + ' line' + (k.withLeftList.length ? ' (' + k.withLeftList.join(', ') + ')' : '') + ', sửa thừa ' + k.withExtra + '</span>' +
+    '<span>Không hiệu chuẩn</span><span>còn sót ' + k.noLeft + ' line' + (k.noLeftList.length ? ' (' + k.noLeftList.join(', ') + ')' : '') + ', sửa thừa ' + k.noExtra + '</span>' +
+    '<span>Độ khớp</span><span>' + k.calSeen + '/' + k.calIn + ' line hiệu chuẩn (vùng có vật) thấy được trên ảnh' + (im.fit ? '; góc ' + im.fit.rot + '°' + (im.fit.roiGuessed ? ', vùng cắt dò được: ' + im.fit.roi.l + ',' + im.fit.roi.t : '') : '') + '</span>' +
+    '<span>Đang dùng</span><span><b>' + (im.calUsed === 'on' ? 'có hiệu chuẩn' : 'không hiệu chuẩn') + '</b></span></div>' +
+    (im.warn && im.warn.length ? im.warn.map(function (w) { return '<div class="note">' + esc(w) + '</div>'; }).join('') : '');
+}
+$('#calMode').onchange = function () { LS.set('calMode', this.value); redetectAll(); };
+
+/* ================= dò line ================= */
+function detOpt() { return {k: +$('#kSens').value, dilate: +$('#dil').value, policy: $('#policy').value, calMode: $('#calMode').value, algo: DEF.single, guard: $('#guardOn').checked}; }
+async function detect(img, opt) {
+  opt = Object.assign({}, opt || detOpt()); opt.pitch = pxmm(img); if (opt.guard == null) opt.guard = $('#guardOn').checked;
+  var r = await call({cmd: 'detect', id: img.id, opt: opt});
+  img.lines = r.lines; img.fit = r.fit; img.calSkipped = r.calSkipped; img.cmp = r.cmp; img.calUsed = r.used; img.warn = r.warn;
+  img.pipe = r.pipe; img.shot = r.shot; img.onWall = r.onWall || []; saveLearn(r.learn);
+  var ns = r.lines.filter(function (l) { return l.guard === 'struct'; });
+  if (ns.length) log('  Giữ nguyên ' + ns.length + ' dải giống cấu trúc vật: ' + ns.map(function (l) { return (l.dir === 'h' ? 'hàng ' : 'cột ') + l.a + '–' + l.b; }).join(', '));
+  if (r.pipe && r.pipe.ok) log('  Ống ' + (r.pipe.dir === 'h' ? 'ngang' : 'dọc') + ', thành ' + r.pipe.walls.map(function (w) { return fmt(w.t, 1) + ' px'; }).join(' / ') + (img.onWall.length ? '; line dọc thành: #' + img.onWall.join(', #') : ''));
+  S.results = S.results.filter(function (x) { return x.img !== img.id && !(x.others || []).includes(img.id); });
+  var nd = r.lines.filter(function (l) { return l.kind === 'dead'; }).length;
+  log(img.name + ': ' + r.lines.length + ' line lỗi (' + nd + ' chết)' + (r.cmp ? '; ' + {better: 'có hiệu chuẩn tốt hơn', same: 'có/không hiệu chuẩn như nhau', worse: 'KHÔNG hiệu chuẩn tốt hơn'}[r.cmp.verdict] + ' (sót ' + r.cmp.withLeft + ' / ' + r.cmp.noLeft + ' line) → ' + (r.used === 'on' ? 'dùng hiệu chuẩn' : 'không dùng hiệu chuẩn') : ''));
+  (r.warn || []).forEach(function (w) { log('  Cảnh báo: ' + w); });
+  unbusy(); return r;
+}
+$('#kSens').oninput = function () { $('#kSensV').textContent = this.value; };
+$('#bRedetect').onclick = function () { redetectAll().catch(function (e) { alert(e.message); unbusy(); }); };
+['#dil', '#policy', '#guardOn'].forEach(function (s) { $(s).onchange = $('#bRedetect').onclick; });
+
+/* ================= thanh bên ================= */
+var EMPTY_HINT = '<div class="mut hint0">Chưa có ảnh. Bấm <b>Mở ảnh…</b> hoặc kéo thả file TIFF vào cửa sổ. Nhiều ảnh cùng vị trí sẽ được ghép để bù line lỗi.</div>';
+function renderSide() {
+  $('#nImg').textContent = S.imgs.length;
+  var h = '';
+  S.imgs.forEach(function (im) {
+    var i = im.info || {};
+    h += '<div class="imgitem' + (S.cur === im ? ' cur' : '') + '" data-id="' + im.id + '"><div class="nm">' + esc(im.name) + '</div>' +
+      '<div class="meta">' + im.W + '×' + im.H + (i.grab ? ' · ' + i.grab.replace('T', ' ').slice(0, 16) : '') + (i.source ? ' · ' + esc(i.source) : '') + (i.exposure ? ' · ' + (i.exposure / 1000) + ' s' : '') + ' · ' + im.lines.length + ' line</div>' +
+      '<div class="row"><span class="role" data-id="' + im.id + '">' +
+      ['main', 'other', 'off'].map(function (r) { return '<span data-r="' + r + '" class="' + (im.role === r ? 'on' : '') + '">' + {main: 'Ảnh chính', other: 'Ảnh phụ', off: 'Bỏ'}[r] + '</span>'; }).join('') +
+      '</span><button class="sm" data-close="' + im.id + '" title="Đóng ảnh">✕</button></div></div>';
+  });
+  $('#imgs').innerHTML = h || EMPTY_HINT;
+  document.querySelectorAll('.imgitem').forEach(function (el) {
+    el.onclick = function (e) { if (e.target.closest('.role') || e.target.dataset.close) return; setCur(S.imgs.find(function (x) { return x.id === +el.dataset.id; })); };
+  });
+  document.querySelectorAll('.role span').forEach(function (sp) {
+    sp.onclick = function () {
+      var im = S.imgs.find(function (x) { return x.id === +sp.parentNode.dataset.id; }), r = sp.dataset.r;
+      if (r === 'main') S.imgs.forEach(function (x) { if (x.role === 'main') x.role = 'other'; });
+      im.role = r; renderSide();
+    };
+  });
+  document.querySelectorAll('#imgs [data-close]').forEach(function (b) {
+    b.onclick = async function () {
+      var id = +b.dataset.close; await call({cmd: 'unload', id: id});
+      S.imgs = S.imgs.filter(function (x) { return x.id !== id; }); measForget(id);
+      S.results = S.results.filter(function (x) { return x.img !== id && !(x.others || []).includes(id); });
+      if (!mainImg() && S.imgs.length) S.imgs[0].role = 'main';
+      if (S.cur && S.cur.id === id) { S.cur = null; if (S.imgs.length) setCur(S.imgs[0]); }
+      renderSide(); renderScores(); renderAll();
+    };
+  });
+  renderLines(); renderAlgs(); renderPipe();
+  setRunEnabled(!!S.cur);
+}
+function setRunEnabled(on) { $('#bRun').disabled = $('#bRunTop').disabled = !on; }
+function renderLines() {
+  var im = S.cur, tb = $('#lines tbody');
+  if (!im) { tb.innerHTML = ''; $('#nLines').textContent = 0; return; }
+  $('#nLines').textContent = im.lines.filter(function (l) { return l.on !== false; }).length;
+  var px = pxmm(im);
+  tb.innerHTML = im.lines.map(function (l) {
+    var w = l.b - l.a + 1, dv = l.strength === l.strength && l.strength != null ? l.strength : (l.localDev || l.dev || 0);
+    return '<tr data-id="' + l.id + '" class="' + (S.sel === l.id ? 'sel ' : '') + (l.guard === 'struct' ? 'struct' : '') + '"><td><input type="checkbox" ' + (l.on !== false ? 'checked' : '') + '></td><td>' + l.id + '</td>' +
+      '<td title="' + (l.det ? 'Detector ' + esc(l.det) : '') + '">' + (l.dir === 'h' ? 'hàng ' : 'cột ') + l.a + (l.b > l.a ? '–' + l.b : '') + '</td>' +
+      '<td title="' + (px ? (w * px).toFixed(2) + ' mm' : '') + '">' + w + ' px</td>' +
+      '<td><span class="tag">' + {img: 'ảnh', cal: 'HC', both: 'ảnh+HC'}[l.src] + '</span></td>' +
+      '<td class="k-' + l.kind + '" title="' + (l.live != null ? 'Còn tín hiệu ' + Math.round(l.live * 100) + '%' : '') + '">' + {dead: 'chết', gain: 'lệch nhạy', weak: 'lệch nhẹ'}[l.kind] + '</td>' +
+      '<td title="' + esc(l.guardWhy || '') + '">' + (l.guard === 'struct' ? '<span class="tag st">cấu trúc</span>' : l.guard === 'real' ? '<span class="tag rl">line lỗi' + (l.learnN >= 2 ? ' · ' + l.learnN + ' cảnh' : '') + '</span>' : '–') + '</td>' +
+      '<td>' + (dv ? (dv * 100).toFixed(1) + '%' : '–') + '</td></tr>';
+  }).join('');
+  tb.querySelectorAll('tr').forEach(function (tr) {
+    var id = +tr.dataset.id, l = im.lines.find(function (x) { return x.id === id; });
+    tr.querySelector('input').onchange = async function (e) {
+      l.on = e.target.checked; if (l.guard === 'struct') l.forced = l.on; await call({cmd: 'setLines', id: im.id, lines: im.lines});
+      S.results = S.results.filter(function (x) { return x.img !== im.id; }); renderScores(); renderAll(); $('#nLines').textContent = im.lines.filter(function (q) { return q.on !== false; }).length;
+    };
+    tr.onclick = function (e) { if (e.target.tagName === 'INPUT') return; S.sel = id; renderLines(); zoomTo(l); };
+  });
+  var sk = im.calSkipped || [];
+  $('#linesNote').innerHTML = (im.fit ? 'Hiệu chuẩn khớp ở góc quay ' + im.fit.rot + '°. ' : '') +
+    (sk.length ? 'Line hiệu chuẩn không dùng (ảnh không thấy lệch): ' + sk.map(function (l) { return (l.dir === 'h' ? 'hàng ' : 'cột ') + l.a + (l.b > l.a ? '–' + l.b : ''); }).join(', ') + '. Chọn "Lấy tất cả" nếu muốn sửa cả các line này.' : '');
+}
+function pxmm(im) { var p = im.info && im.info.pixel; if (!p) return 0.148; var v = parseFloat(String(p).split('\\')[0]); return v > 0 && v < 2 ? v : 0.148; }
+function renderAlgs() {
+  var h = '';
+  var sel = LS.get('algSel', IRD.ALGOS.map(function (a) { return a.id; }));
+  IRD.ALGOS.forEach(function (a) {
+    h += '<div class="alg"><input type="checkbox" data-alg="' + a.id + '" ' + (sel.indexOf(a.id) >= 0 ? 'checked' : '') + ' id="al_' + a.id + '"><label for="al_' + a.id + '"><b>' + a.name + '</b>' +
+      (DEF.single === a.id ? ' <span class="star" title="Mặc định">★</span>' : '') + '<div class="d">' + a.desc + '</div></label></div>';
+  });
+  $('#algs').innerHTML = h;
+  document.querySelectorAll('[data-alg]').forEach(function (c) { c.onchange = function () { LS.set('algSel', Array.from(document.querySelectorAll('[data-alg]:checked')).map(function (x) { return x.dataset.alg; })); }; });
+  var others = S.imgs.filter(function (x) { return x.role === 'other'; }), mi = mainImg();
+  $('#fuseBox').style.display = others.length && mi ? '' : 'none';
+  $('#fuseInfo').textContent = mi ? '(chính: ' + mi.name + ' + ' + others.length + ' ảnh phụ)' : '';
+  var FM = [{id: 'replace', n: 'Thay thế', d: 'Chỗ lỗi trên ảnh chính lấy dữ liệu thật từ ảnh phụ (đã căn khớp, chỉnh mức xám). Phần còn lại giữ nguyên ảnh chính.'},
+    {id: 'average', n: 'Trung bình', d: 'Như Thay thế, thêm: chỗ mọi ảnh đều tốt lấy trung bình để giảm nhiễu. Thay đổi cả vùng không lỗi.'},
+    {id: 'median', n: 'Trung vị', d: 'Như Trung bình nhưng dùng trung vị; nên dùng khi có từ 3 ảnh trở lên.'},
+    {id: 'hybrid', n: 'Ghép lai (từng line)', d: 'v1.2.1: chạy cả Thay thế và sửa 1 ảnh, rồi với từng line chọn kết quả có độ lệch còn lại nhỏ hơn (ưu tiên dữ liệu thật của ảnh phụ khi cả hai đều dùng được).'},
+    {id: 'hdr', n: 'HDR nhiều mức phơi sáng', d: 'v1.2.1: các ảnh cùng vật chụp với thời gian khác nhau: quy về thang mức xám của ảnh chính, trộn có trọng số (vùng cháy của ảnh này lấy từ ảnh kia), lấp line bằng ảnh khác nếu được, phần còn lại sửa như 1 ảnh. Thang mức xám có thể được nén để chứa cả hai lần chụp.'}];
+  var fsel = LS.get('fuseSel', ['hybrid', 'replace']);
+  if (!LS.get('fuseSel121', false)) { if (fsel.indexOf('hybrid') < 0) fsel.unshift('hybrid'); LS.set('fuseSel121', true); LS.set('fuseSel', fsel); }
+  var expDiff = mi && others.some(function (o) { var a = parseFloat(mi.info && mi.info.exposure), b = parseFloat(o.info && o.info.exposure); return a > 0 && b > 0 && Math.abs(a - b) / Math.max(a, b) >= 0.1; });
+  if (expDiff && fsel.indexOf('hdr') < 0) fsel = fsel.concat(['hdr']);
+  $('#fuseInfo').textContent += expDiff ? ' · thời gian chụp khác nhau: có thể làm HDR' : '';
+  $('#fuseAlgs').innerHTML = FM.map(function (f) {
+    return '<div class="alg"><input type="checkbox" data-fuse="' + f.id + '" ' + (fsel.indexOf(f.id) >= 0 ? 'checked' : '') + ' id="fu_' + f.id + '"><label for="fu_' + f.id + '"><b>Ghép: ' + f.n + '</b>' + (DEF.fuse === f.id ? ' <span class="star">★</span>' : '') + '<div class="d">' + f.d + '</div></label></div>';
+  }).join('');
+  document.querySelectorAll('[data-fuse]').forEach(function (c) { c.onchange = function () { LS.set('fuseSel', Array.from(document.querySelectorAll('[data-fuse]:checked')).map(function (x) { return x.dataset.fuse; })); }; });
+  $('#fallback').innerHTML = IRD.ALGOS.map(function (a) { return '<option value="' + a.id + '"' + (DEF.fallback === a.id ? ' selected' : '') + '>' + a.name + '</option>'; }).join('');
+}
+
+/* ================= chạy ================= */
+$('#bRunTop').onclick = function () { $('#bRun').onclick(); };
+$('#bRun').onclick = async function () {
+  var im = S.cur; if (!im) return;
+  var algos = Array.from(document.querySelectorAll('[data-alg]:checked')).map(function (x) { return x.dataset.alg; });
+  var modes = Array.from(document.querySelectorAll('[data-fuse]:checked')).map(function (x) { return x.dataset.fuse; });
+  var ev = $('#chkEval').checked, mi = mainImg(), others = S.imgs.filter(function (x) { return x.role === 'other'; });
+  try {
+    if (algos.length) {
+      busy('Chuẩn bị…', 0);
+      await call({cmd: 'run', id: im.id, algos: algos, evaluate: ev}, null, function (m) { addResult(im, m); });
+    }
+    if (modes.length && mi && others.length && $('#fuseBox').style.display !== 'none') {
+      await call({cmd: 'fuse', mainId: mi.id, otherIds: others.map(function (x) { return x.id; }), modes: modes, fallback: $('#fallback').value, evaluate: ev}, null, function (m) {
+        if (m.type === 'reg') {
+          m.regs.forEach(function (r) {
+            var P = r.P, mm = pxmm(mi);
+            log('Căn khớp ' + r.name + ': ' + (P.rot90 ? 'ảnh phụ chụp với tấm xoay ' + P.rot90 + '°, ' : '') + 'lệch ' + fmt(P.dx) + ' / ' + fmt(P.dy) + ' px (' + fmt(P.dx * mm) + ' / ' + fmt(P.dy * mm) + ' mm), xoay ' + fmt(P.th * 180 / Math.PI, 2) + '°, chồng lấp ' + pct(P.overlap) + ', điểm khớp thô ' + fmt(P.nccCoarse, 2) + ', sai lệch tại mép ' + fmt(P.edgeRms * 100) + '%');
+            if (!regOk(P)) log('  Cảnh báo: khớp kém hoặc chồng lấp ít. Xem khung "Hiệu số" của kết quả ghép trước khi dùng.');
+          });
+        } else { (m.logs || []).forEach(log); addResult(mi, m); }
+      });
+      if (S.cur !== mi) setCur(mi);
+    }
+  } catch (err) { alert('Lỗi xử lý: ' + err.message); }
+  unbusy(); renderScores();
+  var b = bestFor(S.cur); if (b && S.panes[1]) { S.panes[1].src = b; renderPaneSel(); renderAll(); }
+};
+function regOk(P) { return IRD.regOk(P); }
+function labelOf(r) {
+  if (r.kind === 'fuse') return 'Ghép: ' + ({replace: 'Thay thế', average: 'Trung bình', median: 'Trung vị', hybrid: 'Ghép lai (từng line)', hdr: 'HDR nhiều mức phơi sáng'}[r.mode] || r.mode);
+  var a = IRD.ALGOS.find(function (x) { return x.id === r.key; }); return a ? a.name : r.key;
+}
+function addResult(im, m) {
+  S.results = S.results.filter(function (x) { return !(x.img === im.id && x.key === m.key); });
+  var r = {img: im.id, key: m.key, kind: m.kind, mode: m.mode, u16: m.u16, src: m.src, metrics: m.metrics, others: m.others, hp: null, t: Date.now()};
+  r.label = labelOf(r); S.results.push(r); renderScores(); renderPaneSel();
+}
+function getRes(img, key) { return S.results.find(function (x) { return x.img === img && x.key === key; }); }
+
+function badge(st) { st = st || {level: 'na', text: '–'}; return '<span class="bd bd-' + st.level + '">' + esc(st.text) + '</span>'; }
+function renderScores() {
+  var tb = $('#scores tbody'), im = S.cur;
+  if (!im) { tb.innerHTML = ''; $('#scoreHint').textContent = 'Chạy thuật toán để so sánh. Điểm thấp = tốt. ★ = gợi ý.'; $('#bExport').disabled = $('#bReport').disabled = true; applyFold(); return; }
+  var rs = S.results.filter(function (r) { return r.img === im.id; });
+  var best = rs.filter(function (r) { return r.metrics.score != null; }).sort(function (a, b) { return a.metrics.score - b.metrics.score; })[0];
+  var bestSingle = rs.filter(function (r) { return r.kind === 'single' && r.metrics.score != null; }).sort(function (a, b) { return a.metrics.score - b.metrics.score; })[0];
+  function cls(v, g, b2) { return v == null || v !== v ? '' : v <= g ? 'good' : v >= b2 ? 'badv' : 'midv'; }
+  function clsK(v) { return v == null || v !== v ? '' : v >= 0.8 ? 'good' : v < 0.3 ? 'badv' : 'midv'; }
+  tb.innerHTML = rs.map(function (r) {
+    var m = r.metrics, isDef = (r.kind === 'single' && DEF.single === r.key) || (r.kind === 'fuse' && DEF.fuse === r.mode);
+    var nr = m.noiseRatio, nrc = nr == null || nr !== nr ? '' : (nr > 0.8 && nr < 1.25 ? 'good' : nr < 0.5 || nr > 1.6 ? 'badv' : 'midv');
+    return '<tr data-key="' + r.key + '" class="' + (r === best ? 'best ' : '') + (isDef ? 'defrow' : '') + '">' +
+      '<td>' + (r === best ? '<span class="star">★</span> ' : '') + '<b>' + esc(r.label) + '</b>' + (isDef ? ' <span class="tag">mặc định</span>' : '') +
+      (r.kind === 'fuse' ? '<div class="mut" style="font-size:11px">dữ liệu thật ' + pct(m.fromB) + ', nội suy ' + pct(m.fallback) + '</div>' : '') + '</td>' +
+      '<td class="num">' + (m.ms != null ? (m.ms / 1000).toFixed(1) + ' s' : '–') + '</td>' +
+      '<td class="num"><span class="' + clsK(m.keepSpot) + '">' + pct(m.keepSpot) + '</span> / <span class="' + clsK(m.keepCrack) + '">' + pct(m.keepCrack) + '</span></td>' +
+      '<td class="num"><span class="' + cls(m.testDead, 1.2, 2) + '">' + fmt(m.testDead, 2) + '</span>' + (r.kind === 'single' ? ' / <span class="' + cls(m.testGain, 1.2, 2) + '">' + fmt(m.testGain, 2) + '</span>' : '') + '</td>' +
+      '<td class="num ' + nrc + '">' + fmt(nr, 2) + '</td>' +
+      '<td class="num"><span class="' + cls(m.resMean, 3, 8) + '">' + fmt(m.resMean) + '</span> / <span class="' + cls(m.resMax, 3, 8) + '">' + fmt(m.resMax) + '</span></td>' +
+      '<td class="num" title="' + (m.wallRel === false ? 'Không có line nằm dọc thành ống: chỉ để tham khảo, không tính vào đánh giá' : 'Có line nằm dọc thành ống: tính vào đánh giá') + '">' + (m.keepWall != null ? '<span class="' + (m.wallRel === false ? 'mut' : clsK(m.keepWall > 0.9 ? 1 : m.keepWall > 0.75 ? 0.5 : 0)) + '">' + pct(m.keepWall) + ' / ' + fmt(m.dThick, 1) + ' px</span>' : '<span class="mut">–</span>') + '</td>' +
+      '<td title="' + esc((m.status && m.status.why || []).join('; ')) + '">' + badge(m.status) + '</td>' +
+      '<td class="num"><b>' + fmt(m.score, 2) + '</b></td>' +
+      '<td><button class="sm" data-act="view">Xem</button> <button class="sm" data-act="def" title="Đặt làm mặc định cho xử lý hàng loạt">★ Mặc định</button> <button class="sm" data-act="exp">Xuất…</button></td></tr>';
+  }).join('');
+  tb.querySelectorAll('tr').forEach(function (tr) {
+    var r = rs.find(function (x) { return x.key === tr.dataset.key; });
+    tr.querySelector('[data-act=view]').onclick = function () { var p = S.panes[S.lay === 1 ? 0 : 1]; p.src = {img: r.img, key: r.key}; S.expSel = r; renderPaneSel(); renderAll(); $('#bExport').disabled = false; };
+    tr.querySelector('[data-act=def]').onclick = function () {
+      if (r.kind === 'fuse') { DEF.fuse = r.mode; DEF.fallback = $('#fallback').value; } else DEF.single = r.key;
+      LS.set('default', DEF); renderScores(); renderAlgs(); log('Đặt mặc định: ' + r.label);
+    };
+    tr.querySelector('[data-act=exp]').onclick = function () { openExport(r); };
+    tr.onclick = function (e) { if (e.target.tagName !== 'BUTTON') { S.expSel = r; $('#bExport').disabled = false; } };
+  });
+  $('#scoreHint').innerHTML = best ? ('Gợi ý: <b>' + esc(best.label) + '</b>' + (bestSingle && best !== bestSingle ? ' · tốt nhất khi chỉ có 1 ảnh: <b>' + esc(bestSingle.label) + '</b>' : '') + '. Điểm thấp = tốt. Rê chuột lên tiêu đề cột để xem giải thích.') : 'Chạy thuật toán để so sánh. Điểm thấp = tốt.';
+  $('#scoreHint').title = $('#scoreHint').textContent;
+  $('#bExport').disabled = !rs.length; $('#bReport').disabled = !rs.length;
+  applyFold();
+}
+/* v1.3: thu gọn / mở rộng bảng kết quả */
+S.fold = LS.get('fold', false);
+function applyFold() {
+  var n = S.cur ? S.results.filter(function (r) { return r.img === S.cur.id; }).length : 0;
+  $('#bottom').classList.toggle('fold', S.fold);
+  $('#bFold').textContent = S.fold ? '▴ Hiện bảng' + (n ? ' (' + n + ')' : '') : '▾ Thu gọn';
+  $('#bFold').title = S.fold ? 'Hiện lại bảng kết quả và chấm điểm' : 'Thu gọn bảng kết quả xuống dưới để khung xem ảnh rộng hơn';
+}
+$('#bFold').onclick = function () { S.fold = !S.fold; LS.set('fold', S.fold); applyFold(); setTimeout(renderAll, 0); };
+
+/* ================= khung xem ================= */
+function buildPanes() {
+  var v = $('#viewer'); v.querySelectorAll('.pane').forEach(function (p) { p.remove(); });
+  $('#empty').style.display = S.imgs.length ? 'none' : 'flex';
+  var n = S.lay; v.style.gridTemplateColumns = n === 1 ? '1fr' : '1fr 1fr'; v.style.gridTemplateRows = n === 4 ? '1fr 1fr' : '1fr';
+  var old = S.panes; S.panes = [];
+  for (var i = 0; i < n; i++) {
+    var el = document.createElement('div'); el.className = 'pane';
+    el.innerHTML = '<canvas></canvas><div class="lab"><select></select></div><div class="info"></div><div class="swipe"></div>';
+    v.appendChild(el);
+    var p = {el: el, cv: el.querySelector('canvas'), sel: el.querySelector('select'), info: el.querySelector('.info'), sw: el.querySelector('.swipe'),
+      src: old[i] ? old[i].src : (S.cur ? {img: S.cur.id, key: i === 0 ? 'orig' : 'orig'} : null), src2: old[i] ? old[i].src2 : null, view: {cx: S.view.cx, cy: S.view.cy, sc: S.view.sc}};
+    S.panes.push(p); bindPane(p, i);
+  }
+  renderPaneSel(); if (typeof MS !== 'undefined' && MS.tool) setTool(MS.tool); setTimeout(function () { renderAll(); }, 0);
+}
+function srcOptions() {
+  var o = [];
+  S.imgs.forEach(function (im) {
+    o.push({v: im.id + '|orig', t: im.name + ' · Gốc'});
+    o.push({v: im.id + '|mask', t: im.name + ' · Bản đồ lỗi'});
+    if (typeof MS !== 'undefined' && MS.anom[im.id]) o.push({v: im.id + '|anom', t: im.name + ' · Bản đồ bất thường (' + MS.anom[im.id].src.replace(im.name + ' · ', '') + ')'});
+    S.results.filter(function (r) { return r.img === im.id; }).forEach(function (r) {
+      o.push({v: im.id + '|' + r.key, t: im.name + ' · ' + r.label});
+      o.push({v: im.id + '|diff:' + r.key, t: im.name + ' · Hiệu số: ' + r.label + ' − Gốc'});
+      if (r.src) o.push({v: im.id + '|srcmap:' + r.key, t: im.name + ' · Nguồn điểm ảnh: ' + r.label});
+    });
+  });
+  return o;
+}
+function renderPaneSel() {
+  var o = srcOptions();
+  S.panes.forEach(function (p, i) {
+    p.sel.innerHTML = o.map(function (x) { return '<option value="' + x.v + '">' + esc(x.t) + '</option>'; }).join('');
+    if (p.src) p.sel.value = p.src.img + '|' + p.src.key;
+    p.sel.onchange = function () { var a = p.sel.value.split('|'); p.src = {img: +a[0], key: a[1]}; renderPane(p); };
+  });
+}
+function bindPane(p, idx) {
+  var drag = null;
+  p.cv.addEventListener('wheel', function (e) {
+    e.preventDefault(); var r = p.cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top, v = viewOf(p);
+    var ix = v.cx + (mx - r.width / 2) / v.sc, iy = v.cy + (my - r.height / 2) / v.sc, f = Math.exp(-e.deltaY * 0.0015);
+    var ns = Math.max(0.02, Math.min(32, v.sc * f));
+    setView(p, {sc: ns, cx: ix - (mx - r.width / 2) / ns, cy: iy - (my - r.height / 2) / ns});
+  }, {passive: false});
+  p.cv.addEventListener('mousedown', function (e) { MS.paneIdx = idx; if (MS.tool && e.button === 0 && !e.altKey) { measDown(p, idx, e); return; } drag = {x: e.clientX, y: e.clientY, v: Object.assign({}, viewOf(p))}; p.cv.style.cursor = 'grabbing'; });
+  p.cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  window.addEventListener('mouseup', function () { if (drag) p.cv.style.cursor = MS.tool ? 'crosshair' : 'grab'; drag = null; });
+  window.addEventListener('mousemove', function (e) {
+    if (drag) { var v = drag.v; setView(p, {sc: v.sc, cx: v.cx - (e.clientX - drag.x) / v.sc, cy: v.cy - (e.clientY - drag.y) / v.sc}); }
+  });
+  p.cv.addEventListener('mousemove', function (e) {
+    var r = p.cv.getBoundingClientRect(), v = viewOf(p), x = Math.floor(v.cx + (e.clientX - r.left - r.width / 2) / v.sc), y = Math.floor(v.cy + (e.clientY - r.top - r.height / 2) / v.sc);
+    var d = paneData(p), t = 'x ' + x + ' · y ' + y;
+    if (d && x >= 0 && y >= 0 && x < d.W && y < d.H) t += ' · ' + d.arr[y * d.W + x];
+    p.info.textContent = t + ' · ' + (v.sc >= 1 ? v.sc.toFixed(1) + '×' : Math.round(v.sc * 100) + '%');
+  });
+  // trượt
+  var sd = false;
+  p.sw.addEventListener('mousedown', function (e) { sd = true; e.stopPropagation(); });
+  window.addEventListener('mouseup', function () { sd = false; });
+  window.addEventListener('mousemove', function (e) { if (!sd) return; var r = p.el.getBoundingClientRect(); S.swipePos = Math.max(0.02, Math.min(0.98, (e.clientX - r.left) / r.width)); renderPane(p); });
+}
+function viewOf(p) { return S.sync ? S.view : p.view; }
+function setView(p, v) { if (S.sync) { S.view = v; renderAll(); } else { p.view = v; renderPane(p); } }
+function fitView() {
+  var im = S.cur, p = S.panes[0]; if (!im || !p) return;
+  var r = p.el.getBoundingClientRect(), sc = Math.min(r.width / im.W, r.height / im.H) * 0.98 || 0.2;
+  S.view = {cx: im.W / 2, cy: im.H / 2, sc: sc}; S.panes.forEach(function (q) { q.view = Object.assign({}, S.view); });
+}
+function zoomTo(l) {
+  var im = S.cur, p = S.panes[0]; if (!im || !p) return;
+  var r = p.el.getBoundingClientRect(), c = (l.a + l.b) / 2, sc = Math.max(1, S.view.sc);
+  var v = l.dir === 'h' ? {cx: S.view.cx, cy: c, sc: sc} : {cx: c, cy: S.view.cy, sc: sc};
+  // ưu tiên chỗ có dữ liệu
+  S.view = v; S.panes.forEach(function (q) { q.view = Object.assign({}, v); }); renderAll();
+}
+$('#tools').addEventListener('click', function (e) {
+  var b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.lay) { S.lay = +b.dataset.lay; document.querySelectorAll('[data-lay]').forEach(function (x) { x.classList.toggle('on', x === b); }); if (S.lay !== 1) setSwipe(false); buildPanes(); }
+});
+function setSwipe(on) {
+  S.swipe = on; $('#bSwipe').classList.toggle('on', on);
+  if (on && S.lay !== 1) { S.lay = 1; document.querySelectorAll('[data-lay]').forEach(function (x) { x.classList.toggle('on', x.dataset.lay === '1'); }); buildPanes(); }
+  if (on) {
+    var p = S.panes[0]; if (!p.src2) { var b = bestFor(S.cur); p.src2 = b || {img: S.cur.id, key: 'orig'}; }
+    var sel2 = p.el.querySelector('.lab select.s2');
+    if (!sel2) { sel2 = document.createElement('select'); sel2.className = 's2'; sel2.title = 'Bên phải vạch trượt'; p.el.querySelector('.lab').appendChild(sel2); }
+    sel2.innerHTML = srcOptions().map(function (x) { return '<option value="' + x.v + '">' + esc(x.t) + '</option>'; }).join('');
+    sel2.value = p.src2.img + '|' + p.src2.key;
+    sel2.onchange = function () { var a = sel2.value.split('|'); p.src2 = {img: +a[0], key: a[1]}; renderPane(p); };
+  } else S.panes.forEach(function (p) { var s2 = p.el.querySelector('.s2'); if (s2) s2.remove(); });
+  renderAll();
+}
+$('#bSwipe').onclick = function () { setSwipe(!S.swipe); };
+$('#bFit').onclick = function () { fitView(); renderAll(); };
+$('#b11').onclick = function () { S.view.sc = 1; S.panes.forEach(function (q) { q.view.sc = 1; }); renderAll(); };
+$('#bSync').onclick = function () { S.sync = !S.sync; this.classList.toggle('on', S.sync); };
+$('#bHp').onclick = function () { S.hp = !S.hp; this.classList.toggle('on', S.hp); renderAll(); };
+$('#bOv').onclick = function () { S.ov = !S.ov; this.classList.toggle('on', S.ov); renderAll(); };
+$('#bInv').onclick = function () { S.inv = !S.inv; this.classList.toggle('on', S.inv); renderAll(); };
+$('#bAuto').onclick = function () { autoWL(); renderAll(); };
+$('#wlC').oninput = $('#wlW').oninput = function () { renderAll(); };
+document.addEventListener('keydown', function (e) {
+  if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  if (e.key === 'f' || e.key === 'F') $('#bFit').click(); else if (e.key === '1') $('#b11').click();
+  else if (e.key === 'h' || e.key === 'H') $('#bHp').click(); else if (e.key === 'o' || e.key === 'O') $('#bOv').click();
+});
+window.addEventListener('resize', function () { renderAll(); });
+
+function autoWL() {
+  var im = S.cur; if (!im) return;
+  var a = im.T.px, v = []; for (var i = 0; i < a.length; i += 37) if (a[i] > 300 && a[i] < 65000) v.push(a[i]);
+  v.sort(function (x, y) { return x - y; });
+  var lo = v.length ? v[Math.floor(v.length * 0.005)] : 0, hi = v.length ? v[Math.floor(v.length * 0.998)] : 65535;
+  S.wl = {lo: lo, hi: hi}; $('#wlC').value = 500; $('#wlW').value = 500;
+}
+function curWL() {
+  var wl = S.wl || {lo: 0, hi: 65535}, c0 = (wl.lo + wl.hi) / 2, w0 = wl.hi - wl.lo;
+  var c = c0 + (($('#wlC').value - 500) / 500) * w0, w = w0 * Math.pow(4, ($('#wlW').value - 500) / 500);
+  return {lo: c - w / 2, hi: c + w / 2};
+}
+function imgById(id) { return S.imgs.find(function (x) { return x.id === id; }); }
+function hpOf(arr, W, H, cacheObj) { // ảnh thông cao (cache)
+  if (cacheObj.hp) return cacheObj.hp;
+  var f = new Float32Array(W * H), tmp = new Float32Array(W * H), r = 8, y, x;
+  for (y = 0; y < H; y++) { var s = 0, o = y * W; for (x = -r; x <= r; x++) s += arr[o + Math.min(W - 1, Math.max(0, x))];
+    for (x = 0; x < W; x++) { tmp[o + x] = s / (2 * r + 1); s += arr[o + Math.min(W - 1, x + r + 1)] - arr[o + Math.max(0, x - r)]; } }
+  for (x = 0; x < W; x++) { var s2 = 0; for (y = -r; y <= r; y++) s2 += tmp[Math.min(H - 1, Math.max(0, y)) * W + x];
+    for (y = 0; y < H; y++) { f[y * W + x] = arr[y * W + x] - s2 / (2 * r + 1); s2 += tmp[Math.min(H - 1, y + r + 1) * W + x] - tmp[Math.max(0, y - r) * W + x]; } }
+  var v = []; for (var i = 0; i < f.length; i += 41) if (arr[i] > 300 && arr[i] < 65000) v.push(Math.abs(f[i]));
+  v.sort(function (a, b) { return a - b; }); cacheObj.hpS = (v[Math.floor(v.length * 0.5)] || 1) * 1.4826 * 4;
+  cacheObj.hp = f; return f;
+}
+function paneData(p, which) {
+  var s = which === 2 ? p.src2 : p.src; if (!s) return null;
+  var im = imgById(s.img); if (!im) return null;
+  if (s.key === 'orig') return {W: im.W, H: im.H, arr: im.T.px, cache: im.T, im: im, kind: 'img'};
+  if (s.key === 'anom') { var A = MS.anom[im.id]; if (!A) return null; var b0 = paneData({src: {img: im.id, key: A.srcKey}}); if (!b0) return null; return {W: b0.W, H: b0.H, arr: b0.arr, cache: b0.cache, im: im, kind: 'anom', res: b0.res, Z: A.Z, zt: MS.zt}; }
+  if (s.key === 'mask') return {W: im.W, H: im.H, arr: im.T.px, cache: im.T, im: im, kind: 'mask'};
+  if (s.key.indexOf('diff:') === 0) { var r = getRes(im.id, s.key.slice(5)); return r ? {W: im.W, H: im.H, arr: r.u16, base: im.T.px, im: im, kind: 'diff', res: r} : null; }
+  if (s.key.indexOf('srcmap:') === 0) { var r2 = getRes(im.id, s.key.slice(7)); return r2 ? {W: im.W, H: im.H, arr: r2.u16, src: r2.src, im: im, kind: 'src', res: r2} : null; }
+  var r3 = getRes(im.id, s.key); return r3 ? {W: im.W, H: im.H, arr: r3.u16, cache: r3, im: im, kind: 'img', res: r3} : null;
+}
+function renderAll() { S.panes.forEach(renderPane); $('#empty').style.display = S.imgs.length ? 'none' : 'flex'; }
+function renderPane(p) {
+  var cv = p.cv, r = p.el.getBoundingClientRect(), dpr = 1, Wc = Math.max(1, Math.floor(r.width * dpr)), Hc = Math.max(1, Math.floor(r.height * dpr));
+  if (cv.width !== Wc || cv.height !== Hc) { cv.width = Wc; cv.height = Hc; }
+  var ctx = cv.getContext('2d'), d1 = paneData(p), d2 = S.swipe ? paneData(p, 2) : null;
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, Wc, Hc);
+  p.sw.style.display = S.swipe ? 'block' : 'none'; if (S.swipe) p.sw.style.left = (S.swipePos * 100) + '%';
+  if (!d1) return;
+  var v = viewOf(p), id = ctx.createImageData(Wc, Hc), o = id.data, wl = curWL(), split = S.swipe ? Math.floor(S.swipePos * Wc) : Wc;
+  var x0 = v.cx - Wc / 2 / v.sc, y0 = v.cy - Hc / 2 / v.sc;
+  var xs = new Int32Array(Wc); for (var i = 0; i < Wc; i++) xs[i] = Math.floor(x0 + (i + 0.5) / v.sc);
+  [d1, d2].forEach(function (d, k) {
+    if (!d) return;
+    var W = d.W, H = d.H, a = d.arr, i0 = k === 0 ? 0 : split, i1 = k === 0 ? split : Wc;
+    var useHp = S.hp && (d.kind === 'img' || d.kind === 'mask'), hp = useHp ? hpOf(a, W, H, d.cache) : null, hs = useHp ? d.cache.hpS : 1;
+    var dS = 0; if (d.kind === 'diff') { dS = (d.res.dS || (d.res.dS = (function () { var m = 0, c = 0; for (var q = 0; q < a.length; q += 53) { var t = Math.abs(a[q] - d.base[q]); if (t > 0) { m += t; c++; } } return c ? 3 * m / c : 100; })())); }
+    var lo = wl.lo, sc = 255 / Math.max(1, wl.hi - wl.lo), mask = d.kind === 'mask' ? maskOf(d.im) : null;
+    for (var y = 0; y < Hc; y++) {
+      var iy = Math.floor(y0 + (y + 0.5) / v.sc), row = y * Wc * 4;
+      if (iy < 0 || iy >= H) continue;
+      var ro = iy * W;
+      for (var x = i0; x < i1; x++) {
+        var ix = xs[x]; if (ix < 0 || ix >= W) continue;
+        var k2 = ro + ix, g, q = row + x * 4, R2, G2, B2;
+        if (d.kind === 'diff') { var df = a[k2] - d.base[k2]; g = 128 + df / dS * 127; g = g < 0 ? 0 : g > 255 ? 255 : g; R2 = G2 = B2 = g; if (df === 0 && d.base[k2] < 300) { R2 = G2 = B2 = 30; } }
+        else if (d.kind === 'src') { var sv = d.src[k2], base = (a[k2] - lo) * sc; base = base < 0 ? 0 : base > 255 ? 255 : base; base *= 0.6;
+          R2 = sv === 2 ? 255 : base; G2 = sv === 1 ? 200 : sv === 3 ? 160 : base; B2 = sv === 1 ? 60 : sv === 3 ? 255 : base; if (sv === 0) { R2 = G2 = B2 = base; } }
+        else if (d.kind === 'anom') { var zb = (a[k2] - lo) * sc; zb = zb < 0 ? 0 : zb > 255 ? 255 : zb; if (S.inv) zb = 255 - zb; zb *= 0.7; R2 = G2 = B2 = zb; var zz = d.Z[k2];
+          if (zz === zz) { var az = zz < 0 ? -zz : zz; if (az > 2) { var al = az >= d.zt ? 0.85 : 0.85 * (az - 2) / (d.zt - 2); if (zz < 0) { R2 = zb * (1 - al) + 40 * al; G2 = zb * (1 - al) + 150 * al; B2 = zb * (1 - al) + 255 * al; } else { R2 = zb * (1 - al) + 255 * al; G2 = zb * (1 - al) + 150 * al; B2 = zb * (1 - al) + 20 * al; } } } }
+        else {
+          g = useHp ? 128 + hp[k2] / hs * 127 : (a[k2] - lo) * sc; g = g < 0 ? 0 : g > 255 ? 255 : g;
+          if (S.inv) g = 255 - g; R2 = G2 = B2 = g;
+          if (mask && mask[k2]) { var kk = mask[k2]; R2 = kk === 1 ? 255 : kk === 2 ? 255 : 230; G2 = kk === 1 ? 60 : kk === 2 ? 150 : 210; B2 = kk === 1 ? 60 : 40; R2 = 0.55 * R2 + 0.45 * g; G2 = 0.55 * G2 + 0.45 * g; B2 = 0.55 * B2 + 0.45 * g; }
+        }
+        o[q] = R2; o[q + 1] = G2; o[q + 2] = B2; o[q + 3] = 255;
+      }
+    }
+  });
+  ctx.putImageData(id, 0, 0);
+  // tô line lỗi
+  if (S.ov && d1 && d1.kind !== 'mask') {
+    var im = d1.im; ctx.lineWidth = 1;
+    im.lines.forEach(function (l) {
+      if (l.on === false && l.guard === 'struct') { ctx.strokeStyle = 'rgba(0,170,230,' + (S.sel === l.id ? '1)' : '.75)'); ctx.setLineDash([5, 4]);
+        if (l.dir === 'h') { var ys = ((l.a + l.b + 1) / 2 - y0) * v.sc; ctx.beginPath(); ctx.moveTo(0, ys); ctx.lineTo(14, ys); ctx.moveTo(Wc - 14, ys); ctx.lineTo(Wc, ys); ctx.stroke(); }
+        else { var xs = ((l.a + l.b + 1) / 2 - x0) * v.sc; ctx.beginPath(); ctx.moveTo(xs, 0); ctx.lineTo(xs, 14); ctx.moveTo(xs, Hc - 14); ctx.lineTo(xs, Hc); ctx.stroke(); }
+        ctx.setLineDash([]); return; }
+      if (l.on === false) return;
+      var col = l.kind === 'dead' ? 'rgba(255,70,70,' : l.kind === 'gain' ? 'rgba(255,160,40,' : 'rgba(240,220,60,';
+      ctx.strokeStyle = col + (S.sel === l.id ? '1)' : '.55)');
+      if (l.dir === 'h') { var ya = (l.a - y0) * v.sc, yb = (l.b + 1 - y0) * v.sc; ctx.strokeRect(-2, ya - 1, 6, Math.max(2, yb - ya + 2)); ctx.strokeRect(Wc - 4, ya - 1, 6, Math.max(2, yb - ya + 2));
+        if (S.sel === l.id) { ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(0, ya - 1); ctx.lineTo(Wc, ya - 1); ctx.moveTo(0, yb + 1); ctx.lineTo(Wc, yb + 1); ctx.stroke(); ctx.setLineDash([]); } }
+      else { var xa = (l.a - x0) * v.sc, xb = (l.b + 1 - x0) * v.sc; ctx.strokeRect(xa - 1, -2, Math.max(2, xb - xa + 2), 6); ctx.strokeRect(xa - 1, Hc - 4, Math.max(2, xb - xa + 2), 6); }
+    });
+  }
+  drawMeas(ctx, p, d1, v, x0, y0, Wc, Hc);
+}
+function maskOf(im) {
+  if (im._mask && im._maskV === im.lines) return im._mask;
+  var m = new Uint8Array(im.W * im.H);
+  im.lines.forEach(function (l) { if (l.on === false) return; var k = l.kind === 'dead' ? 1 : l.kind === 'gain' ? 2 : 3;
+    if (l.dir === 'h') for (var y = l.a; y <= Math.min(im.H - 1, l.b); y++) m.fill(k, y * im.W, y * im.W + im.W);
+    else for (var y2 = 0; y2 < im.H; y2++) for (var x = l.a; x <= Math.min(im.W - 1, l.b); x++) m[y2 * im.W + x] = k; });
+  im._mask = m; im._maskV = im.lines; return m;
+}
+
+/* ================= đặt tên, lưu ================= */
+var EXP = Object.assign({suffix: 'IRD', algo: false, orig: false, where: 'same', overwrite: false}, LS.get('exp', {}));
+function cleanSuffix(s) { return noAccent(String(s || '')).replace(/^[\s_]+|\s+$/g, '').replace(/[^A-Za-z0-9_-]/g, ''); }
+function codeOf(r) { return r.kind === 'fuse' ? 'ghep' + (r.mode && r.mode !== 'replace' ? '-' + r.mode : '') : r.key; }
+function outName(base, code, v, cfg) {
+  cfg = cfg || EXP; var stem = base.replace(/\.tiff?$/i, ''), suf = cleanSuffix(cfg.suffix) || 'IRD';
+  return stem + '_' + suf + (cfg.algo && code ? '-' + code : '') + (v === 'orig' ? '_thegoc' : '') + '.tif';
+}
+function isOutputName(n, cfg) { // file do app tạo (hậu tố hiện tại hoặc mặc định)
+  var sufs = [cleanSuffix((cfg || EXP).suffix) || 'IRD', 'IRD'].map(function (s) { return s.replace(/[-]/g, '\\-'); });
+  return new RegExp('_(' + sufs.join('|') + ')(-[A-Za-z0-9-]+)?(_thegoc)?\\.tiff?$', 'i').test(n) || new RegExp('_(HDR|MER)\\d*-(' + sufs.join('|') + ')\\.tiff?$', 'i').test(n);
+}
+function descOf(r, im) {
+  var lines = im.lines.filter(function (l) { return l.on !== false; }), dt = new Date();
+  var s = 'Image Remove Deadlines v' + IRD.VERSION + '; ' + new Date(dt - dt.getTimezoneOffset() * 60000).toISOString().slice(0, 19) + '; ' +
+    (r.kind === 'fuse' ? 'ghep ' + (r.mode || 'replace') + ' voi ' + (r.helperNames || (r.others || []).map(function (id) { var o = imgById(id); return o ? o.name : id; })).join(', ') : 'thuat toan ' + r.key) +
+    '; hieu chuan: ' + (im.calUsed === 'on' ? 'co' : 'khong') + '; ' + lines.length + ' line: ' + lines.map(function (l) { return (l.dir === 'h' ? 'H' : 'V') + l.a + '-' + l.b; }).join(' ') + '; anh goc ' + im.name + ' SOP ' + ((im.info && im.info.sop) || '');
+  return noAccent(s);
+}
+async function fileExists(dir, name) { try { await dir.getFileHandle(name); return true; } catch (e) { return false; } }
+async function writeFile(dir, name, bytes) { var fh = await dir.getFileHandle(name, {create: true}), w = await fh.createWritable(); await w.write(bytes); await w.close(); }
+function download(name, bytes, type) { var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bytes], {type: type || 'image/tiff'})); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000); }
+/* Thư mục chứa ảnh gốc: có sẵn (mở từ thư mục) hoặc hỏi một lần, mở sẵn ở đúng chỗ, kiểm tra đúng thư mục */
+S.dirs = [];
+async function srcDirOf(im) {
+  if (im.dir) return im.dir;
+  for (var i = 0; i < S.dirs.length; i++) if (await dirHas(S.dirs[i], im)) return (im.dir = S.dirs[i]);
+  if (!window.showDirectoryPicker) throw new Error('Trình duyệt không cho ghi vào thư mục. Dùng Chrome hoặc Edge, hoặc chọn "Tải về".');
+  alert('Trình duyệt không cho biết thư mục của ' + im.name + '.\nHộp chọn thư mục sẽ mở ở đó (nếu được): bấm "Chọn thư mục" một lần để cho phép lưu cạnh ảnh gốc.');
+  var opt = {mode: 'readwrite', id: 'ird-src'}; if (im.fh) opt.startIn = im.fh;
+  var d = await window.showDirectoryPicker(opt);
+  if (!(await dirHas(d, im))) { if (!confirm('Thư mục "' + d.name + '" không chứa ' + im.name + '. Vẫn lưu vào đó?')) throw new Error('Đã huỷ'); }
+  S.dirs.push(d); im.dir = d; return d;
+}
+async function dirHas(d, im) {
+  try { if (im.fh && d.resolve) { var p = await d.resolve(im.fh); if (p && p.length === 1) return true; } } catch (e) {}
+  try { var f = await (await d.getFileHandle(im.name)).getFile(); return f.size === (im.file ? im.file.size : -1); } catch (e) { return false; }
+}
+/* Ghi kết quả r của ảnh im. cfg: {suffix, algo, orig, where, overwrite}; dir cho where='other'. Trả về [{name, status}] */
+async function exportResult(r, im, cfg, otherDir, askOverwrite) {
+  var variants = ['derived'].concat(cfg.orig ? ['orig'] : []), u = r.u16.slice();
+  var res = await call({cmd: 'export', id: im.id, u16: u.buffer, variants: variants, desc: descOf(r, im)}, [u.buffer]), out = [];
+  var dir = cfg.where === 'same' ? await srcDirOf(im) : cfg.where === 'other' ? otherDir : cfg.where === 'sub' ? await (await srcDirOf(im)).getDirectoryHandle('IRD_xuat', {create: true}) : null;
+  for (var i = 0; i < res.files.length; i++) {
+    var f = res.files[i], nm = outName(im.name, codeOf(r), f.v, cfg);
+    if (!dir) { download(nm, new Uint8Array(f.bytes)); out.push({name: nm, status: 'tải về'}); continue; }
+    if (nm === im.name) throw new Error('Tên file kết quả trùng tên ảnh gốc');
+    if (await fileExists(dir, nm) && !cfg.overwrite) {
+      if (!(askOverwrite && confirm('Đã có ' + nm + '. Ghi đè?'))) { out.push({name: nm, status: 'đã có, bỏ qua'}); continue; }
+    }
+    await writeFile(dir, nm, new Uint8Array(f.bytes)); out.push({name: nm, status: 'đã lưu', dir: dir.name});
+  }
+  return out;
+}
+
+/* ================= xuất (tương tác) ================= */
+$('#bExport').onclick = function () { if (S.expSel) openExport(S.expSel); else { var b = bestFor(S.cur); if (b) openExport(getRes(b.img, b.key)); } };
+var EX = null;
+function expCfgFromUI() { return {suffix: $('#exSuf').value, algo: $('#exAlgo').checked, orig: $('#exOrig').checked, where: document.querySelector('[name=exWhere]:checked').value, overwrite: $('#exOver').checked}; }
+function refreshExpEx() {
+  if (!EX) return; var im = imgById(EX.img), cfg = expCfgFromUI(), ok = !!cleanSuffix(cfg.suffix);
+  $('#exEx').innerHTML = ok ? '→ <b>' + esc(outName(im.name, codeOf(EX), 'derived', cfg)) + '</b>' + (cfg.orig ? '<br>→ <b>' + esc(outName(im.name, codeOf(EX), 'orig', cfg)) + '</b>' : '') : '<span class="badv">Hậu tố trống: không lưu được cạnh ảnh gốc.</span>';
+  $('#exGo').disabled = !ok && cfg.where !== 'download';
+}
+function openExport(r) {
+  if (!r) return; EX = r; var im = imgById(r.img);
+  $('#exInfo').innerHTML = '<span>Ảnh gốc</span><span>' + esc(im.name) + '</span><span>Kết quả</span><span>' + esc(r.label) + ' ' + badge(r.metrics.status) + '</span>';
+  $('#exSuf').value = EXP.suffix; $('#exAlgo').checked = EXP.algo; $('#exOrig').checked = EXP.orig; $('#exOver').checked = EXP.overwrite;
+  document.querySelector('[name=exWhere][value=' + EXP.where + ']').checked = true;
+  $('#exDirN').textContent = S.outDir ? S.outDir.name : '(chưa chọn)';
+  refreshExpEx(); $('#mExport').style.display = 'flex';
+}
+['#exSuf', '#exAlgo', '#exOrig', '#exOver'].forEach(function (s) { $(s).oninput = $(s).onchange = refreshExpEx; });
+document.querySelectorAll('[name=exWhere]').forEach(function (x) { x.onchange = refreshExpEx; });
+$('#exCancel').onclick = function () { $('#mExport').style.display = 'none'; };
+$('#exDir').onclick = async function () {
+  if (!window.showDirectoryPicker) { alert('Cần Chrome hoặc Edge để chọn thư mục.'); return; }
+  try { S.outDir = await window.showDirectoryPicker({mode: 'readwrite', id: 'ird-out'}); $('#exDirN').textContent = S.outDir.name; document.querySelector('[name=exWhere][value=other]').checked = true; refreshExpEx(); } catch (e) {}
+};
+$('#exGo').onclick = async function () {
+  var cfg = expCfgFromUI(); cfg.suffix = cleanSuffix(cfg.suffix) || 'IRD';
+  if (cfg.where === 'other' && !S.outDir) { $('#exDir').click(); return; }
+  EXP = cfg; LS.set('exp', EXP);
+  try { busy('Ghi file…', 0.5); var n = await exportResult(EX, imgById(EX.img), cfg, S.outDir, true);
+    if ($('#exPdf').checked) { busy('Lập báo cáo PDF…', 0.8); n.push(await saveReport(EX, imgById(EX.img), cfg, S.outDir, true)); }
+    log('Xuất: ' + n.map(function (x) { return x.name + ' (' + x.status + (x.dir ? ' → ' + x.dir : '') + ')'; }).join(', ')); $('#mExport').style.display = 'none'; }
+  catch (e) { if (e.name !== 'AbortError' && e.message !== 'Đã huỷ') alert('Lỗi xuất: ' + e.message); }
+  unbusy();
+};
+
+/* ================= xử lý thư mục (tự động, tăng dần) ================= */
+var FD = {root: null, files: [], state: null, cal: null, calEntries: null};
+var STATE_FILE = 'IRD_trang_thai.json', LOG_FILE = 'IRD_nhat_ky.csv', CAL_DIR = 'Hieu chuan';
+$('#bFolder').onclick = function () { openFolderModal(null); };
+function openFolderModal(h) {
+  $('#fdAlg').innerHTML = IRD.ALGOS.map(function (a) { return '<option value="' + a.id + '"' + (DEF.single === a.id ? ' selected' : '') + '>' + a.name + (DEF.single === a.id ? ' ★' : '') + '</option>'; }).join('');
+  $('#fdFuse').innerHTML = [['replace', 'Thay thế'], ['average', 'Trung bình'], ['median', 'Trung vị']].map(function (f) { return '<option value="' + f[0] + '"' + (DEF.fuse === f[0] ? ' selected' : '') + '>' + f[1] + (DEF.fuse === f[0] ? ' ★' : '') + '</option>'; }).join('');
+  var o = LS.get('fdOpt', {});
+  $('#fdSuf').value = EXP.suffix; $('#fdOrig').checked = !!EXP.orig; $('#fdRec').checked = !!o.rec; $('#fdRetry').checked = false; $('#fdUpd').checked = !!o.upd; $('#fdOver').checked = false;
+  $('#fdCalMode').value = o.calMode || 'auto'; $('#fdPrefer').value = o.prefer || 'auto'; document.querySelector('[name=fdWhere][value=' + (o.where || 'same') + ']').checked = true;
+  $('#mFolder').style.display = 'flex'; fdEx();
+  if (h) { FD.root = h; scanFolder(); }
+}
+$('#fdClose').onclick = function () { $('#mFolder').style.display = 'none'; };
+function fdCfg() { return {suffix: cleanSuffix($('#fdSuf').value) || 'IRD', algo: false, orig: $('#fdOrig').checked, where: document.querySelector('[name=fdWhere]:checked').value, overwrite: $('#fdOver').checked}; }
+function fdEx() { var c = fdCfg(); $('#fdEx').textContent = 'ví dụ: 20-V-431 4.tif → ' + outName('20-V-431 4.tif', '', 'derived', c) + (c.orig ? ' + ' + outName('20-V-431 4.tif', '', 'orig', c) : ''); }
+['#fdSuf', '#fdOrig'].forEach(function (s) { $(s).oninput = $(s).onchange = function () { fdEx(); if (FD.root) classify(); }; });
+document.querySelectorAll('[name=fdWhere]').forEach(function (x) { x.onchange = function () { if (FD.root) classify(); }; });
+$('#fdRec').onchange = function () { if (FD.root) scanFolder(); };
+$('#fdRetry').onchange = $('#fdUpd').onchange = function () { if (FD.root) classify(); };
+$('#fdPick').onclick = async function () {
+  if (!window.showDirectoryPicker) return alert('Cần Chrome hoặc Edge để chọn thư mục.');
+  try { FD.root = await window.showDirectoryPicker({mode: 'readwrite', id: 'ird-folder'}); } catch (e) { return; }
+  scanFolder();
+};
+async function listAll(dir, pre, rec, out) {
+  for await (var e of dir.values()) {
+    var p = pre + e.name;
+    if (e.kind === 'file') out.push({name: e.name, path: p, fh: e, dir: dir});
+    else if (e.kind === 'directory' && rec) await listAll(e, p + '/', rec, out);
+  }
+  return out;
+}
+async function scanFolder() {
+  var root = FD.root; $('#fdName').textContent = root.name; busy('Đọc thư mục ' + root.name + '…', 0.1);
+  try {
+    // trạng thái các lần trước
+    FD.state = {app: 'Image Remove Deadlines', files: {}};
+    try { FD.state = JSON.parse(await (await (await root.getFileHandle(STATE_FILE)).getFile()).text()); FD.state.files = FD.state.files || {}; } catch (e) {}
+    // thư mục hiệu chuẩn
+    FD.calDir = null; FD.calEntries = null;
+    for await (var e of root.values()) if (e.kind === 'directory' && isCalDirName(e.name)) { FD.calDir = e; break; }
+    if (FD.calDir) FD.calEntries = (await listAll(FD.calDir, FD.calDir.name + '/', true, [])).map(function (x) { return {name: x.name, path: x.path, getFile: function () { return x.fh.getFile(); }, fh: x.fh}; });
+    // ảnh
+    var all = [], rec = $('#fdRec').checked;
+    for await (var e2 of root.values()) {
+      if (e2.kind === 'file') all.push({name: e2.name, path: e2.name, fh: e2, dir: root});
+      else if (rec && !isCalDirName(e2.name) && !/^IRD_xuat$/i.test(e2.name)) await listAll(e2, e2.name + '/', true, all);
+    }
+    FD.all = all.filter(function (f) { return /\.tiff?$/i.test(f.name); });
+    for (var i = 0; i < FD.all.length; i++) { var fl = await FD.all[i].fh.getFile(); FD.all[i].size = fl.size; FD.all[i].mtime = fl.lastModified; }
+    await renderFdCal();
+    await classify();
+  } catch (err) { alert('Lỗi đọc thư mục: ' + err.message); }
+  unbusy();
+}
+async function renderFdCal() {
+  var el = $('#fdCal');
+  if (!FD.calEntries) {
+    el.innerHTML = 'Không có thư mục hiệu chuẩn trong <b>' + esc(FD.root.name) + '</b>: sẽ chạy <b>không dùng hiệu chuẩn</b> (chỉ dò line trên ảnh). ' +
+      '<button class="sm" id="fdMkCal">Tạo thư mục "' + CAL_DIR + '"</button> rồi chép file hiệu chuẩn vào đó (xem hướng dẫn trong thư mục, hoặc <a href="#" id="fdHelpCal">Hướng dẫn → Hiệu chuẩn</a>).';
+    $('#fdMkCal').onclick = makeCalDir; $('#fdHelpCal').onclick = function (e) { e.preventDefault(); openHelp('h-cal'); };
+    return;
+  }
+  var xmls = FD.calEntries.filter(function (x) { return /\.xml$/i.test(x.name) && !/defects|lookout/i.test(x.name); }), tifs = FD.calEntries.filter(function (x) { return /\.tiff?$/i.test(x.name); });
+  el.innerHTML = 'Thư mục hiệu chuẩn: <b>' + esc(FD.calDir.name) + '</b>: ' + xmls.length + ' file XML, ' + tifs.length + ' ảnh TIF. ' +
+    (!tifs.length ? '<span class="badv">Chưa có ảnh hiệu chuẩn: sẽ chạy không hiệu chuẩn.</span>' : (xmls.length ? 'Sẽ dùng bộ hiệu chuẩn đang dùng trong XML.' : '<span class="midv">Không có XML: dùng ảnh tối/sáng, tự dò vùng cắt.</span>')) +
+    ' Hiệu chuẩn chỉ dùng khi tốt hơn (chế độ Tự động).';
+}
+async function makeCalDir() {
+  try {
+    var d = await FD.root.getDirectoryHandle(CAL_DIR, {create: true});
+    var txt = ['HƯỚNG DẪN: chép file hiệu chuẩn detector vào thư mục này', '',
+      'Image Remove Deadlines tự tìm thư mục tên "Hieu chuan" (hoặc "Detectors", "Calibration") nằm trong thư mục ảnh.', '',
+      'Cách 1 (nên dùng): chép nguyên thư mục detector của NOVO, ví dụ:',
+      '  ...\\Detectors\\18024A\\  gồm 18024A.xml và thư mục bộ hiệu chuẩn đang dùng (ví dụ "Gamma {2026-11-20 22-05-55}" chứa pixmap7532.tif, pixmap48556.tif).',
+      '  Tối thiểu: file <số seri>.xml + 2 ảnh pixmap của bộ đang dùng (CurrentBundle trong XML). Không cần Default, UCF, Lookout, Root, defects.xml.', '',
+      'Cách 2 (không có XML): chỉ chép 2 ảnh pixmap….tif của bộ hiệu chuẩn (ảnh tối + ảnh sáng). App phân biệt ảnh tối/sáng theo mức xám và tự dò vùng cắt.', '',
+      'Phải là bộ hiệu chuẩn đang dùng lúc chụp ảnh (xem LastCorrectionTime trong ảnh / ngày của bộ). Bộ cũ hoặc của detector khác sẽ làm kết quả kém đi; app so sánh có/không hiệu chuẩn và báo nếu không có lợi.',
+      'Ảnh trong thư mục này không bị xử lý như ảnh chụp.'].join('\r\n');
+    if (!(await fileExists(d, 'HUONG DAN - chep file hieu chuan vao day.txt'))) await writeFile(d, 'HUONG DAN - chep file hieu chuan vao day.txt', new TextEncoder().encode('﻿' + txt));
+    log('Đã tạo thư mục ' + FD.root.name + '\\' + CAL_DIR + ' kèm file hướng dẫn. Chép file hiệu chuẩn vào rồi bấm Đọc lại.');
+    scanFolder();
+  } catch (e) { alert('Không tạo được thư mục: ' + e.message); }
+}
+$('#fdRescan').onclick = function () { if (FD.root) scanFolder(); };
+function stemTokens(n) { return stemOf(n).toLowerCase().split(/[\s_.\-]+/).filter(Boolean); }
+function stemOf(n) { var s = n.replace(/\.tiff?$/i, '').trim(), p; do { p = s; s = s.replace(/[\s_]+([A-Da-d]|\d+(\.\d+)?s?)$/, '').replace(/-\d$/, ''); } while (s !== p && s.length > 2); return s; }
+/* Gom ảnh cùng vị trí theo tên: cùng thư mục và phần đầu tên (bỏ hậu tố A/B, số giây, -1) của ảnh này là phần đầu tên ảnh kia. App kiểm tra lại bằng nội dung ảnh khi ghép. */
+/* Cùng đối tượng: phần đầu tên của ảnh này là phần đầu tên ảnh kia, hoặc trùng 3 phần đầu (mã vị trí kiểu 24-V-175). Nội dung ảnh quyết định khi ghép. */
+function sameObject(a, b) {
+  var s = a.length <= b.length ? a : b, l = a.length <= b.length ? b : a, ok = s.length >= 1;
+  for (var q = 0; q < s.length && ok; q++) if (s[q] !== l[q]) ok = false;
+  if (ok && s.join('').length >= 3) return true;
+  return a.length >= 3 && b.length >= 3 && a[0] === b[0] && a[1] === b[1] && a[2] === b[2] && (a[0] + a[1] + a[2]).length >= 4;
+}
+function groupByName(files) {
+  var par = files.map(function (_, i) { return i; }), tk = files.map(function (f) { return stemTokens(f.name); });
+  function find(i) { while (par[i] !== i) i = par[i] = par[par[i]]; return i; }
+  for (var i = 0; i < files.length; i++) for (var j = i + 1; j < files.length; j++) {
+    if (files[i].dir !== files[j].dir) continue;
+    if (sameObject(tk[i], tk[j])) par[find(i)] = find(j);
+  }
+  var g = {}; files.forEach(function (f, i) { var r = find(i); (g[r] = g[r] || []).push(f); });
+  return Object.keys(g).map(function (k) { return g[k]; });
+}
+async function classify() {
+  var cfg = fdCfg(), st = FD.state.files, retry = $('#fdRetry').checked, upd = $('#fdUpd').checked;
+  var imgs = FD.all.filter(function (f) { return !isOutputName(f.name, cfg) && !/^pixmap/i.test(f.name) && !isDarkName(f.name); });
+  var skippedNames = FD.all.length - imgs.length;
+  for (var i = 0; i < imgs.length; i++) {
+    var f = imgs[i], s = st[f.path], outDir = f.dir;
+    if (cfg.where === 'sub') { try { outDir = await f.dir.getDirectoryHandle('IRD_xuat'); } catch (e) { outDir = null; } }
+    var exp = outName(f.name, '', 'derived', cfg), has = outDir ? await fileExists(outDir, exp) : false;
+    f.expName = exp;
+    if (!s) f.cls = has ? 'done-ext' : 'new';
+    else if (s.size !== f.size || s.mtime !== f.mtime) f.cls = 'changed';
+    else if (s.status === 'loi') f.cls = retry ? 'retry' : 'failed';
+    else f.cls = has ? 'done' : 'missing';
+    f.prev = s;
+  }
+  FD.groups = groupByName(imgs);
+  FD.groups.forEach(function (g) {
+    var anyNew = g.some(function (f) { return /^(new|changed|retry|missing)$/.test(f.cls); });
+    g.forEach(function (f) { f.todo = /^(new|changed|retry|missing)$/.test(f.cls) || (upd && anyNew && /^done/.test(f.cls)); });
+  });
+  var cnt = {}; imgs.forEach(function (f) { cnt[f.cls] = (cnt[f.cls] || 0) + 1; });
+  var nT = imgs.filter(function (f) { return f.todo; }).length;
+  $('#fdSum').innerHTML = '<b>' + imgs.length + '</b> ảnh, ' + FD.groups.length + ' nhóm theo tên. Cần làm: <b>' + nT + '</b>' +
+    ' · mới ' + (cnt['new'] || 0) + ' · đã đổi ' + (cnt.changed || 0) + ' · thiếu file kết quả ' + (cnt.missing || 0) + ' · đã làm (bỏ qua) ' + ((cnt.done || 0) + (cnt['done-ext'] || 0)) + ' · lỗi lần trước ' + ((cnt.failed || 0) + (cnt.retry || 0)) +
+    (skippedNames ? ' · bỏ qua ' + skippedNames + ' file kết quả/ảnh tối' : '');
+  var L = {'new': 'mới', changed: 'đã đổi từ lần trước', missing: 'chưa có file ' + cleanSuffix(cfg.suffix), done: 'đã làm', 'done-ext': 'đã có file kết quả', failed: 'lỗi lần trước', retry: 'làm lại (lỗi lần trước)'};
+  $('#fdTable tbody').innerHTML = FD.groups.map(function (g, gi) {
+    return g.map(function (f, j) {
+      return '<tr data-p="' + esc(f.path) + '"><td>' + (j === 0 ? gi + 1 : '') + '</td><td>' + esc(f.path) + '</td><td class="' + (f.todo ? '' : 'mut') + '">' + L[f.cls] + (f.cls === 'failed' && f.prev ? ': ' + esc(f.prev.reason || '') : '') + (f.todo && /^done/.test(f.cls) ? ' → cập nhật' : '') + '</td>' +
+        '<td class="hp"></td><td class="cal"></td><td class="ev"></td><td class="st mut">' + (f.todo ? 'chờ' : 'bỏ qua') + '</td></tr>';
+    }).join('');
+  }).join('');
+  $('#fdGo').disabled = !nT;
+}
+function fdCell(f, cls, html) { var tr = Array.from(document.querySelectorAll('#fdTable tbody tr')).find(function (t) { return t.dataset.p === f.path; }); if (tr) { var c = tr.querySelector('.' + cls); c.innerHTML = html; c.classList.remove('mut'); } }
+function csvRow(a) { return a.map(function (x) { return '"' + String(x == null ? '' : x).replace(/"/g, '""') + '"'; }).join(','); }
+var LOG_HEAD = ['Thời gian', 'File', 'Kết quả', 'Lý do / ghi chú', 'Cách', 'Ảnh phụ dùng', 'Hiệu chuẩn', 'So sánh HC', 'Số line', 'Line chết', 'Giữ chỉ thị %', 'Lệch còn lại max', 'Độ nhám', 'Điểm', 'Đánh giá', 'File xuất'];
+async function appendLog(rows) {
+  var old = ''; try { old = await (await (await FD.root.getFileHandle(LOG_FILE)).getFile()).text(); } catch (e) {}
+  if (!old) old = '﻿' + csvRow(LOG_HEAD) + '\r\n';
+  await writeFile(FD.root, LOG_FILE, new TextEncoder().encode(old + rows.map(csvRow).join('\r\n') + '\r\n'));
+}
+async function saveState() { FD.state.updated = new Date().toISOString(); FD.state.version = IRD.VERSION; await writeFile(FD.root, STATE_FILE, new TextEncoder().encode(JSON.stringify(FD.state, null, 1))); }
+$('#fdGo').onclick = async function () {
+  var cfg = fdCfg(), alg = $('#fdAlg').value, fmode = $('#fdFuse').value, calMode = $('#fdCalMode').value;
+  LS.set('fdOpt', {rec: $('#fdRec').checked, upd: $('#fdUpd').checked, calMode: calMode, where: cfg.where, prefer: $('#fdPrefer').value}); EXP.suffix = cfg.suffix; EXP.orig = cfg.orig; LS.set('exp', EXP);
+  $('#fdGo').disabled = true; var prevCal = S.cal, nOk = 0, nErr = 0, nAll = 0, t0 = Date.now();
+  try {
+    // hiệu chuẩn của thư mục (nếu có); không có thì chạy không hiệu chuẩn
+    var calNote = 'không có thư mục hiệu chuẩn';
+    await call({cmd: 'clearCalib'}); S.cal = null;
+    if (FD.calEntries && calMode !== 'off') {
+      try {
+        var sig = FD.calEntries.map(function (x) { return x.path; }).join('|');
+        var cached = LS.get('calFd', null);
+        var sizes = []; for (var i = 0; i < FD.calEntries.length; i++) { var fl = await FD.calEntries[i].getFile(); sizes.push(fl.size + ':' + fl.lastModified); }
+        sig += '#' + sizes.join(',');
+        if (cached && cached.sig === sig) { await call({cmd: 'calib', cached: cached.cal}); S.cal = cached.cal; log('Dùng lại bản đồ hiệu chuẩn đã tính của thư mục ' + FD.calDir.name + '.'); }
+        else { await loadCalibEntries(FD.calEntries, true, FD.calDir.name); if (S.cal) LS.set('calFd', {sig: sig, cal: S.cal}); }
+        calNote = S.cal ? (S.cal.info && S.cal.info.mode === 'noxml' ? 'có (không XML)' : 'có: ' + S.cal.bundle) : 'lỗi';
+      } catch (e) { calNote = 'lỗi đọc hiệu chuẩn: ' + e.message; log('Hiệu chuẩn: ' + e.message + '. Chạy không hiệu chuẩn.'); S.cal = null; await call({cmd: 'clearCalib'}); }
+    } else if (calMode === 'off') calNote = 'tắt';
+    var opt = {k: +$('#kSens').value, dilate: +$('#dil').value, policy: $('#policy').value, calMode: S.cal ? calMode : 'off', algo: alg};
+    var groups = FD.groups.filter(function (g) { return g.some(function (f) { return f.todo; }); });
+    for (var gi = 0; gi < groups.length; gi++) {
+      var g = groups[gi], loaded = [];
+      // nạp cả nhóm (ảnh đã làm cũng có thể làm ảnh phụ), tối đa 8 ảnh
+      var members = g.filter(function (f) { return f.todo; }).concat(g.filter(function (f) { return !f.todo; })).slice(0, 8);
+      for (var j = 0; j < members.length; j++) {
+        var f = members[j];
+        busy('Nhóm ' + (gi + 1) + '/' + groups.length + ': đọc ' + f.name, gi / groups.length);
+        try {
+          var file = await f.fh.getFile(), buf = await file.arrayBuffer(), T = IRD.readTiff(buf.slice(0)), id = S.nextId++;
+          var r = await call({cmd: 'load', id: id, buf: buf, name: f.name}, [buf]); await ensureLearn(r.info && r.info.serial);
+          var im = {id: id, name: f.name, file: file, fh: f.fh, dir: f.dir, T: T, W: r.W, H: r.H, info: r.info, lines: [], f: f};
+          await detect(im, opt); loaded.push(im);
+          fdCell(f, 'cal', im.cmp ? ({better: 'có HC tốt hơn', same: 'như nhau', worse: 'không HC tốt hơn'}[im.cmp.verdict] + ' → ' + (im.calUsed === 'on' ? 'dùng' : 'không dùng')) + (im.warn.length ? ' <span class="badv" title="' + esc(im.warn.join(' ')) + '">⚠</span>' : '') : (S.cal ? 'không dùng' : 'không có'));
+        } catch (e) {
+          if (f.todo) { nErr++; nAll++; fdCell(f, 'st', '<span class="badv">Lỗi: ' + esc(e.message) + '</span>');
+            FD.state.files[f.path] = {size: f.size, mtime: f.mtime, status: 'loi', reason: 'không đọc được: ' + e.message, time: new Date().toISOString()};
+            await appendLog([[new Date().toLocaleString(), f.path, 'Lỗi', 'không đọc được ảnh: ' + e.message]]); await saveState(); }
+        }
+      }
+      for (var k = 0; k < loaded.length; k++) {
+        var X = loaded[k]; if (!X.f.todo) continue; nAll++;
+        busy('Nhóm ' + (gi + 1) + '/' + groups.length + ': xử lý ' + X.name, (gi + (k + 1) / loaded.length) / groups.length);
+        try {
+          var res = await call({cmd: 'process', id: X.id, groupIds: loaded.map(function (q) { return q.id; }), alg: alg, fmode: fmode, prefer: $('#fdPrefer').value, evaluate: true});
+          var used = res.helpers.filter(function (h) { return h.used; }), usedAll = used, notUsed = res.helpers.filter(function (h) { return !h.used; });
+          if (res.kind !== 'fuse') used = [];
+          var altTxt = res.alt ? 'so sánh: ghép ' + fmt(res.alt.fuseScore, 2) + ' (' + res.alt.fuseLevel + ') / 1 ảnh ' + fmt(res.alt.singleScore, 2) + ' (' + res.alt.singleLevel + ')' + (res.alt.hybridScore != null ? ' / ghép lai ' + fmt(res.alt.hybridScore, 2) + ' (' + res.alt.hybridLevel + ', ' + res.alt.hybridLines + ' line lấy từ ảnh phụ)' : '') + ' → ' + ({fuse: 'ghép', single: '1 ảnh', hybrid: 'ghép lai'}[res.alt.pick]) : '';
+          if (res.metrics && res.metrics.hdr) altTxt = 'HDR với ' + used.map(function (h) { return h.name; }).join(', ') + ': lấp ' + (res.metrics.hdr.burnFilled * 100).toFixed(1) + '% vùng cháy' + (res.metrics.hdr.scale.b < 1 ? ', nén thang ×' + res.metrics.hdr.scale.b.toFixed(3) : '');
+          (res.logs || []).filter(function (t) { return /Quét góc|xoay/.test(t); }).slice(0, 1).forEach(function (t) { log('  ' + X.name + ': ' + t); });
+          var fm2 = res.kind === 'hdr' ? 'hdr' : res.mode === 'hybrid' ? 'hybrid' : fmode; if (res.kind === 'hdr') { res.kind = 'fuse'; used = res.helpers.filter(function (h) { return h.used; }); }
+          var rr = {img: X.id, key: res.kind === 'fuse' ? 'fuse-' + fm2 : alg, kind: res.kind, mode: fm2, u16: new Uint16Array(res.u16), metrics: res.metrics, helperNames: used.map(function (h) { return h.name; })};
+          rr.label = res.kind === 'fuse' ? 'Ghép: ' + ({replace: 'Thay thế', average: 'Trung bình', median: 'Trung vị', hybrid: 'Ghép lai (từng line)', hdr: 'HDR nhiều mức phơi sáng'}[fm2] || fm2) : (IRD.ALGOS.find(function (a) { return a.id === alg; }) || {name: alg}).name;
+          var outs = await exportResult(rr, X, cfg, null, false); X.resU16 = rr.u16;
+          if ($('#fdPdf').checked) { try { busy('Nhóm ' + (gi + 1) + '/' + groups.length + ': báo cáo ' + X.name, (gi + (k + 1) / loaded.length) / groups.length); outs.push(await saveReport(rr, X, cfg, null, false)); } catch (e) { outs.push({name: reportName(X, cfg), status: 'lỗi báo cáo: ' + e.message}); } }
+          var m = res.metrics, stt = m.status || {};
+          fdCell(X.f, 'hp', (used.length ? used.map(function (h) { return esc(h.name) + ' (' + Math.round(h.cover * 100) + '%)'; }).join(', ') : '<span class="mut">không' + (usedAll.length && !used.length ? ' (1 ảnh tốt hơn)' : '') + (notUsed.length ? ': ' + esc(notUsed.map(function (h) { return h.name + ' – ' + h.why; }).join('; ')) : '') + '</span>') + (altTxt ? '<div class="mut" style="font-size:11px">' + esc(altTxt) + '</div>' : ''));
+          fdCell(X.f, 'ev', badge(stt) + ' ' + fmt(m.score, 2));
+          var saved = outs.filter(function (o) { return o.status === 'đã lưu'; }), existed = outs.filter(function (o) { return o.status !== 'đã lưu'; });
+          fdCell(X.f, 'st', (saved.length ? '✓ ' : '') + esc(outs.map(function (o) { return o.name + (o.status !== 'đã lưu' ? ' (' + o.status + ')' : ''); }).join(', ')));
+          FD.state.files[X.f.path] = {size: X.f.size, mtime: X.f.mtime, status: 'ok', outputs: outs.map(function (o) { return o.name; }), time: new Date().toISOString(),
+            method: res.kind === 'fuse' ? 'ghep ' + fm2 : alg, helpers: used.map(function (h) { return h.name; }), calib: X.calUsed === 'on' ? 'co' : 'khong', verdict: X.cmp ? X.cmp.verdict : null, score: m.score, level: stt.level, suffix: cfg.suffix};
+          nOk++;
+          await appendLog([[new Date().toLocaleString(), X.f.path, saved.length ? 'Đã xử lý' : 'Đã có file, không ghi', (stt.why || []).join('; ') + (notUsed.length ? (stt.why && stt.why.length ? '; ' : '') + 'không dùng: ' + notUsed.map(function (h) { return h.name + ' (' + h.why + ')'; }).join(', ') : '') + (X.warn.length ? '; ' + X.warn.join(' ') : '') + (altTxt ? '; ' + altTxt : '') + (X.lines.some(function (l) { return l.guard === 'struct'; }) ? '; giữ nguyên ' + X.lines.filter(function (l) { return l.guard === 'struct'; }).length + ' dải giống cấu trúc vật' : '') + (X.onWall && X.onWall.length ? '; line dọc thành ống #' + X.onWall.join(',#') : ''),
+            res.kind === 'fuse' ? 'Ghép ' + fm2 : '1 ảnh: ' + alg, used.map(function (h) { return h.name + ' ' + Math.round(h.cover * 100) + '%'; }).join(', '), X.calUsed === 'on' ? 'có' : (S.cal ? 'không dùng' : calNote),
+            X.cmp ? {better: 'có HC tốt hơn', same: 'như nhau', worse: 'không HC tốt hơn'}[X.cmp.verdict] + ' (sót ' + X.cmp.withLeft + '/' + X.cmp.noLeft + ')' : '',
+            X.lines.length, X.lines.filter(function (l) { return l.kind === 'dead'; }).length, m.keepSpot != null ? Math.round(Math.min(m.keepSpot, m.keepCrack) * 100) : '', fmt(m.resMax), fmt(m.noiseRatio, 2), fmt(m.score, 2), stt.text || '', outs.map(function (o) { return o.name; }).join(' | ')]]);
+        } catch (e) {
+          nErr++; fdCell(X.f, 'st', '<span class="badv">Lỗi: ' + esc(e.message) + '</span>');
+          FD.state.files[X.f.path] = {size: X.f.size, mtime: X.f.mtime, status: 'loi', reason: e.message, time: new Date().toISOString()};
+          await appendLog([[new Date().toLocaleString(), X.f.path, 'Lỗi', e.message]]);
+        }
+        await saveState();
+      }
+      // v1.2.2: file nhóm (HDR-IRD, MER-IRD)
+      if ($('#fdGroup').checked && loaded.length >= 2 && loaded.some(function (q) { return q.f.todo; })) await groupOutputs(loaded, cfg, alg, gi, groups.length);
+      for (var z = 0; z < loaded.length; z++) await call({cmd: 'unload', id: loaded[z].id});
+    }
+  } catch (err) { alert('Lỗi: ' + err.message); }
+  // trả lại hiệu chuẩn của chế độ tương tác
+  S.cal = prevCal; if (prevCal) await call({cmd: 'calib', cached: prevCal}); else await call({cmd: 'clearCalib'});
+  unbusy();
+  var msg = 'Xử lý thư mục ' + FD.root.name + ': ' + nOk + ' ảnh xong, ' + nErr + ' lỗi, ' + Math.round((Date.now() - t0) / 1000) + ' s. Nhật ký: ' + LOG_FILE + ', trạng thái: ' + STATE_FILE + '.';
+  log(msg); $('#fdSum').innerHTML += '<div class="note">' + esc(msg) + ' Lần sau mở lại thư mục này, app chỉ làm ảnh mới hoặc ảnh đã thay đổi.</div>';
+};
+
+/* ================= v1.2: bản đồ học, phân xử, ống, gợi ý ảnh 2, báo cáo PDF 1 trang ================= */
+S.learnSent = {};
+async function ensureLearn(serial) {
+  serial = serial || '?'; if (S.learnSent[serial]) return;
+  var L = LS.get('learn.' + serial, null) || (IRD.SEED_LEARN && IRD.SEED_LEARN[serial]) || null;
+  await call({cmd: 'setLearn', serial: serial, learn: L}); S.learnSent[serial] = 1;
+}
+function saveLearn(learn) { if (learn && learn.serial) { LS.set('learn.' + learn.serial, learn); S.learn = learn; } }
+function learnText(L) {
+  if (!L || !L.items) return 'Chưa có.';
+  var k = L.items.filter(function (q) { return q.n >= 2; }).length;
+  return (L.serial && L.serial !== '?' ? 'Tấm ' + esc(L.serial) + ': ' : '') + k + ' line thấy ở ≥ 2 cảnh khác nhau (' + (L.nScenes || 0) + ' cảnh đã học).';
+}
+function renderPipe() {
+  var im = S.cur, el = $('#pipeInfo'); if (!el) return;
+  if (!im) { el.innerHTML = '<span class="mut">Mở ảnh có ống để xem hướng ống, chiều dày thành và gợi ý chụp ảnh 2.</span>'; return; }
+  var p = im.pipe, px = pxmm(im), h = '';
+  if (p && p.ok) {
+    h += '<div class="kv"><span>Ống</span><span>' + (p.dir === 'h' ? 'nằm ngang' : 'nằm dọc') + ' trên ảnh, lệch ' + fmt(Math.abs(p.angle), 2) + '°</span>';
+    p.walls.forEach(function (w) { h += '<span>Thành ' + (w.side === 'top' ? (p.dir === 'h' ? 'trên' : 'trái') : (p.dir === 'h' ? 'dưới' : 'phải')) + '</span><span>' + fmt(w.t, 1) + ' px ≈ ' + fmt(w.t * px, 2) + ' mm <span class="mut">(tại mặt tấm)</span></span>'; });
+    if (p.fluid) h += '<span>Mực chất lỏng</span><span>' + (p.dir === 'h' ? 'hàng ' : 'cột ') + p.fluid.y + ' (~' + Math.round(p.fluid.frac * 100) + '% đường kính trong)</span>';
+    h += '</div>';
+    if (im.onWall && im.onWall.length) h += '<div class="note">Line nằm dọc thành ống: #' + im.onWall.join(', #') + '. Phần này sửa bằng mô hình thành ống; nên chụp ảnh 2 để có dữ liệu thật.</div>';
+  } else h += '<div class="mut">Không thấy ống thẳng chạy suốt ảnh (ảnh có cút, mặt bích, van…): không đo chiều dày tự động, vẫn phân xử line theo đoạn.</div>';
+  var st = (im.lines || []).filter(function (l) { return l.guard === 'struct'; });
+  if (st.length) h += '<div class="mut" style="margin-top:4px">Dải giữ nguyên vì giống cấu trúc vật: ' + st.map(function (l) { return '#' + l.id; }).join(', ') + ' (tô xanh nét đứt).</div>';
+  if (im.shot) h += '<div style="margin-top:6px;font-weight:600">Gợi ý chụp ảnh 2</div><ul style="margin:2px 0 0 16px;padding:0">' + im.shot.text.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>';
+  h += '<div class="mut" style="margin-top:6px">Bản đồ line học: ' + learnText(S.learn) + ' <button class="sm" id="bLearnClr" title="Xoá bản đồ line đã học của tấm này (giữ bản đồ mẫu có sẵn)">Xoá</button></div>';
+  el.innerHTML = h;
+  var b = $('#bLearnClr'); if (b) b.onclick = async function () {
+    if (!S.learn || !confirm('Xoá bản đồ line đã học của tấm ' + S.learn.serial + '?')) return;
+    LS.set('learn.' + S.learn.serial, null); S.learnSent[S.learn.serial] = 0; await ensureLearn(S.learn.serial); S.learn = null; renderPipe();
+  };
+}
+
+/* ---- PDF: một trang A4 = ảnh JPEG vẽ bằng canvas (giữ được tiếng Việt), kèm thông tin tài liệu ---- */
+function pdfStr(s) { return noAccent(String(s)).replace(/[^\x20-\x7e]/g, '').replace(/([()\\])/g, '\\$1'); }
+function pdfFromJpeg(jpeg, wPx, hPx, title, subject) {
+  var enc = new TextEncoder(), parts = [], offs = [], len = 0;
+  function add(x) { var b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); len += b.length; }
+  function obj(n, body) { offs[n] = len; add(n + ' 0 obj\n'); body.forEach(add); add('\nendobj\n'); }
+  add('%PDF-1.4\n'); add(new Uint8Array([37, 226, 227, 207, 211, 10]));
+  obj(1, ['<< /Type /Catalog /Pages 2 0 R >>']);
+  obj(2, ['<< /Type /Pages /Kids [3 0 R] /Count 1 >>']);
+  obj(3, ['<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>']);
+  obj(4, ['<< /Type /XObject /Subtype /Image /Width ' + wPx + ' /Height ' + hPx + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + jpeg.length + ' >>\nstream\n', jpeg, '\nendstream']);
+  var cs = 'q 595.28 0 0 841.89 0 0 cm /Im0 Do Q';
+  obj(5, ['<< /Length ' + cs.length + ' >>\nstream\n' + cs + '\nendstream']);
+  var d = new Date(), z = function (n) { return (n < 10 ? '0' : '') + n; };
+  obj(6, ['<< /Title (' + pdfStr(title) + ') /Subject (' + pdfStr(subject || '') + ') /Producer (Image Remove Deadlines v' + IRD.VERSION + ') /Creator (PHATECO) /CreationDate (D:' + d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + z(d.getHours()) + z(d.getMinutes()) + z(d.getSeconds()) + ') >>']);
+  var xref = len, x = 'xref\n0 7\n0000000000 65535 f \n';
+  for (var i = 1; i <= 6; i++) x += String(offs[i]).padStart(10, '0') + ' 00000 n \n';
+  add(x + 'trailer\n<< /Size 7 /Root 1 0 R /Info 6 0 R >>\nstartxref\n' + xref + '\n%%EOF\n');
+  var out = new Uint8Array(len), o = 0; parts.forEach(function (p) { out.set(p, o); o += p.length; }); return out;
+}
+function canvasJpeg(cv, q) { return new Promise(function (res) { cv.toBlob(function (b) { b.arrayBuffer().then(function (a) { res(new Uint8Array(a)); }); }, 'image/jpeg', q || 0.9); }); }
+
+/* Vẽ báo cáo 1 trang. r: kết quả; im: ảnh; d: dữ liệu từ worker (lệnh report) */
+function drawReport(r, im, d) {
+  var Wp = 1240, Hp = 1754, cv = document.createElement('canvas'); cv.width = Wp; cv.height = Hp;
+  var c = cv.getContext('2d'), M = 50, FONT = '"Segoe UI",Arial,"DejaVu Sans",sans-serif', px = pxmm(im), m = r.metrics || {}, info = im.info || {};
+  c.fillStyle = '#fff'; c.fillRect(0, 0, Wp, Hp);
+  function T(s, x, y, sz, opt) { opt = opt || {}; c.font = (opt.b ? '600 ' : '') + sz + 'px ' + FONT; c.fillStyle = opt.col || '#1d2330'; c.textAlign = opt.al || 'left'; c.textBaseline = 'alphabetic'; c.fillText(s, x, y); }
+  function wrap(s, x, y, w, sz, lh, opt) { c.font = ((opt && opt.b) ? '600 ' : '') + sz + 'px ' + FONT; var words = String(s).split(' '), line = '', n = 0;
+    for (var i = 0; i < words.length; i++) { var t = line ? line + ' ' + words[i] : words[i]; if (c.measureText(t).width > w && line) { T(line, x, y + n * lh, sz, opt); n++; line = words[i]; } else line = t; }
+    if (line) { T(line, x, y + n * lh, sz, opt); n++; } return n * lh; }
+  function box(x, y, w, h, col) { c.strokeStyle = col || '#d9dde5'; c.lineWidth = 1.5; c.strokeRect(x, y, w, h); }
+  // tiêu đề
+  c.fillStyle = '#0b3d6e'; c.fillRect(0, 0, Wp, 96);
+  T('BÁO CÁO XỬ LÝ ẢNH DR', M, 52, 34, {b: 1, col: '#fff'}); T('Xoá line lỗi detector – giữ thành ống', M, 82, 18, {col: '#cfe0f5'});
+  T('Image Remove Deadlines v' + IRD.VERSION + ' · PHATECO', Wp - M, 50, 17, {col: '#fff', al: 'right'}); T('Lập: ' + new Date().toLocaleString('vi-VN'), Wp - M, 78, 15, {col: '#cfe0f5', al: 'right'});
+  // thông tin
+  var y = 126, st = m.status || IRD.resultStatus(m), lv = {dat: ['#dcfae6', '#067647'], than_trong: ['#fef0c7', '#93370d'], chi_xem: ['#fee4e2', '#b42318'], na: ['#eef0f4', '#667085']}[st.level || 'na'];
+  var used = (im.lines || []).filter(function (l) { return l.on !== false; }), structs = (im.lines || []).filter(function (l) { return l.guard === 'struct'; });
+  var rows = [['Ảnh gốc', im.name], ['Kết quả', r.label + (r.kind === 'fuse' && r.helperNames && r.helperNames.length ? ' với ' + r.helperNames.join(', ') : '')],
+    ['Chụp lúc', (info.grab || '–').replace('T', ' ').slice(0, 19) + (info.source ? ' · nguồn ' + info.source : '') + (info.exposure ? ' · ' + (info.exposure / 1000) + ' s' : '')],
+    ['Detector', (info.serial || '–') + ' · điểm ảnh ' + px.toFixed(3) + ' mm · ' + im.W + '×' + im.H],
+    ['Hiệu chuẩn', im.calUsed === 'on' ? 'có dùng' + (S.cal && S.cal.bundle ? ' (' + S.cal.bundle + ')' : '') : 'không dùng'],
+    ['Line', used.length + ' line đã sửa (' + used.filter(function (l) { return l.kind === 'dead'; }).length + ' chết) · ' + structs.length + ' dải giữ nguyên (cấu trúc vật)']];
+  rows.forEach(function (rw, i) { T(rw[0], M, y + i * 26, 16, {col: '#667085'}); T(String(rw[1]).slice(0, 110), M + 130, y + i * 26, 16); });
+  // ô đánh giá
+  var bx = Wp - M - 330, by = 112; c.fillStyle = lv[0]; c.fillRect(bx, by, 330, 150); T('Đánh giá', bx + 16, by + 30, 15, {col: lv[1]}); T(st.text || '–', bx + 16, by + 66, 30, {b: 1, col: lv[1]});
+  var mm = ['Giữ chỉ thị ' + pct(m.keepSpot) + ' / ' + pct(m.keepCrack), 'Lệch còn lại max ' + fmt(m.resMax) + 'σ · độ nhám ' + fmt(m.noiseRatio, 2),
+    m.keepWall != null ? 'Giữ thành ống ' + pct(m.keepWall) + ' · lệch dày ' + fmt(m.dThick, 1) + ' px' : 'Giữ thành ống: không đo (không thấy ống)'];
+  mm.forEach(function (s, i) { T(s, bx + 16, by + 92 + i * 20, 14, {col: lv[1]}); });
+  y = 290;
+  // hai ảnh
+  var iw = (Wp - 2 * M - 20) / 2, ih = Math.round(iw * d.h / d.w);
+  function drawThumb(arr, x0, y0, marks) {
+    var cvt = document.createElement('canvas'); cvt.width = d.w; cvt.height = d.h; var ct = cvt.getContext('2d'), id = ct.createImageData(d.w, d.h);
+    for (var i = 0; i < arr.length; i++) { var v = arr[i]; id.data[4 * i] = id.data[4 * i + 1] = id.data[4 * i + 2] = v; id.data[4 * i + 3] = 255; }
+    ct.putImageData(id, 0, 0); c.imageSmoothingEnabled = true; c.drawImage(cvt, x0, y0, iw, ih); box(x0, y0, iw, ih, '#98a2b3');
+    if (!marks) return; var sx = iw / (d.w * d.ds), sy = ih / (d.h * d.ds);
+    (d.lines || []).forEach(function (l) {
+      var s = l.guard === 'struct'; if (!s && l.on === false) return;
+      c.strokeStyle = s ? 'rgba(0,170,230,.95)' : l.kind === 'dead' ? 'rgba(230,40,40,.95)' : 'rgba(255,140,0,.95)'; c.lineWidth = 2; c.setLineDash(s ? [6, 5] : []);
+      c.beginPath(); if (l.dir === 'h') { var yy = y0 + (l.a + l.b + 1) / 2 * sy; c.moveTo(x0, yy); c.lineTo(x0 + 14, yy); c.moveTo(x0 + iw - 14, yy); c.lineTo(x0 + iw, yy); }
+      else { var xx = x0 + (l.a + l.b + 1) / 2 * sx; c.moveTo(xx, y0); c.lineTo(xx, y0 + 14); c.moveTo(xx, y0 + ih - 14); c.lineTo(xx, y0 + ih); } c.stroke(); c.setLineDash([]);
+    });
+  }
+  T('Ảnh gốc (vạch đỏ/cam: line đã sửa · xanh đứt: giữ nguyên)', M, y - 6, 14, {col: '#667085'}); T('Sau xử lý', M + iw + 20, y - 6, 14, {col: '#667085'});
+  drawThumb(d.A, M, y, true); drawThumb(d.B, M + iw + 20, y, false);
+  y += ih + 34;
+  // ống: profile + chiều dày
+  T('Thành ống', M, y, 20, {b: 1}); y += 12;
+  var cw = (Wp - 2 * M - 30) / 2, ch = 250;
+  if (d.prof && d.pipe && d.pipe.ok) {
+    chartLine(c, M, y, cw, ch, [{v: d.prof.a, col: '#98a2b3', w: 2, dash: [5, 4], name: 'gốc'}, {v: d.prof.b, col: '#0b6bcb', w: 2, name: 'sau xử lý'}], d.prof.y0,
+      'Profile ngang qua ống (đoạn giữa), log mức xám', (d.pipe.dir === 'h' ? 'hàng' : 'cột') + ' (px)', d.pipe.walls.reduce(function (a, w) { return a.concat([w.outer, w.inner]); }, []), FONT);
+    var ser = [], cols = ['#0b6bcb', '#b54708'];
+    (d.thick.res || []).forEach(function (w, i) {
+      var o = d.thick.orig[i]; ser.push({xy: o.pts.filter(function (q) { return q.t != null; }).map(function (q) { return [q.x, q.t * px]; }), col: '#98a2b3', w: 1.5, dash: [4, 3], name: 'gốc'});
+      ser.push({xy: w.pts.filter(function (q) { return q.t != null; }).map(function (q) { return [q.x, q.t * px]; }), col: cols[i], w: 2.5, name: 'thành ' + (w.side === 'top' ? (d.pipe.dir === 'h' ? 'trên' : 'trái') : (d.pipe.dir === 'h' ? 'dưới' : 'phải'))});
+    });
+    chartXY(c, M + cw + 30, y, cw, ch, ser, 'Chiều dày thành dọc trục ống (mm, tại mặt tấm)', 'vị trí dọc trục (px)', FONT, (d.thick.res || []).reduce(function (a, w) { return a.concat(w.thin.map(function (q) { return [q.x0, q.x1]; })); }, []));
+    y += ch + 18;
+    var tl = (d.thick.res || []).map(function (w, i) { var o = d.thick.orig[i];
+      return 'Thành ' + (w.side === 'top' ? (d.pipe.dir === 'h' ? 'trên' : 'trái') : (d.pipe.dir === 'h' ? 'dưới' : 'phải')) + ': trung vị ' + fmt(w.tMed * px, 2) + ' mm (' + fmt(w.tMed, 1) + ' px; ảnh gốc ' + fmt(o.tMed, 1) + ' px)' +
+        (w.thin.length ? ' · NGHI MỎNG THÀNH tại ' + w.thin.map(function (q) { return q.x0 + '–' + q.x1 + ' px (min ' + fmt(q.tMin * px, 2) + ' mm)'; }).join(', ') : ' · không thấy đoạn mỏng bất thường'); });
+    if (d.pipe.fluid) tl.push('Có bậc mức chất lỏng trong lòng ống ở ' + (d.pipe.dir === 'h' ? 'hàng ' : 'cột ') + d.pipe.fluid.y + ' (~' + Math.round(d.pipe.fluid.frac * 100) + '% đường kính trong).');
+    tl.forEach(function (s) { y += wrap(s, M, y + 4, Wp - 2 * M, 15, 20); });
+    if (im.onWall && im.onWall.length) y += wrap('Line nằm dọc thành ống: #' + im.onWall.join(', #') + ' — đã sửa bằng mô hình thành ống; giá trị chiều dày ngay tại các line này cần xác nhận bằng ảnh 2.', M, y + 4, Wp - 2 * M, 15, 20, {col: '#93370d'});
+  } else { y += 10; y += wrap('Không thấy ống thẳng chạy suốt ảnh (cút, mặt bích, van…), nên không đo chiều dày tự động. Các dải giống cấu trúc vật vẫn được giữ nguyên.', M, y + 14, Wp - 2 * M, 15, 20) + 10; }
+  // gợi ý ảnh 2
+  y += 16; var sh = d.shot || {text: []}, gy = y; T('Gợi ý chụp ảnh 2', M, y + 6, 20, {b: 1}); y += 18;
+  var tx = M + 230, tw = Wp - M - tx; sh.text.forEach(function (s) { y += wrap('• ' + s, tx, y + 14, tw, 15, 20); });
+  shotDiagram(c, M, gy + 18, 200, 150, sh); y = Math.max(y, gy + 180);
+  // ghi chú & ký
+  y += 14; c.strokeStyle = '#d9dde5'; c.beginPath(); c.moveTo(M, y); c.lineTo(Wp - M, y); c.stroke(); y += 8;
+  ['Chiều dày đo theo phương pháp tiếp tuyến trên ảnh (mép ngoài → đỉnh tiếp tuyến trong), đơn vị mm tại mặt tấm: chưa chia hệ số phóng đại hình học. Dùng để so sánh, phát hiện vùng mỏng; số đo chính thức theo quy trình (EN 16407-1) có hiệu chỉnh phóng đại.',
+   'Vùng line chết và line nằm dọc thành ống là dữ liệu nội suy / mô hình, không phải dữ liệu đo. Chất lượng ảnh vẫn đánh giá bằng IQI / SNR theo ISO 17636-2.'].forEach(function (s) { y += wrap(s, M, y + 16, Wp - 2 * M, 13, 18, {col: '#667085'}) + 2; });
+  y = Math.max(y + 16, Hp - 150);
+  ['Người xử lý', 'Người kiểm tra'].forEach(function (s, i) { var x = M + i * ((Wp - 2 * M) / 2 + 10); box(x, y, (Wp - 2 * M) / 2 - 10, 100); T(s, x + 12, y + 24, 15, {col: '#667085'}); });
+  T(im.name + ' · ' + new Date().toISOString().slice(0, 10) + ' · trang 1/1', Wp / 2, Hp - 18, 12, {col: '#98a2b3', al: 'center'});
+  return cv;
+}
+function chartFrame(c, x, y, w, h, title, xlab, FONT) {
+  c.fillStyle = '#fafbfc'; c.fillRect(x, y, w, h); c.strokeStyle = '#d9dde5'; c.lineWidth = 1; c.strokeRect(x, y, w, h);
+  c.font = '600 14px ' + FONT; c.fillStyle = '#1d2330'; c.textAlign = 'left'; c.fillText(title, x + 8, y + 18);
+  c.font = '12px ' + FONT; c.fillStyle = '#667085'; c.textAlign = 'right'; c.fillText(xlab, x + w - 6, y + h - 6);
+  return {x: x + 46, y: y + 28, w: w - 56, h: h - 52};
+}
+function axes(c, P, x0, x1, y0, y1, FONT, fmtY) {
+  c.font = '11px ' + FONT; c.fillStyle = '#667085'; c.strokeStyle = '#eef0f4'; c.lineWidth = 1;
+  for (var k = 0; k <= 4; k++) { var v = y0 + (y1 - y0) * k / 4, yy = P.y + P.h - P.h * k / 4; c.beginPath(); c.moveTo(P.x, yy); c.lineTo(P.x + P.w, yy); c.stroke(); c.textAlign = 'right'; c.fillText(fmtY(v), P.x - 4, yy + 4); }
+  for (k = 0; k <= 4; k++) { var xv = x0 + (x1 - x0) * k / 4, xx = P.x + P.w * k / 4; c.textAlign = 'center'; c.fillText(Math.round(xv), xx, P.y + P.h + 14); }
+}
+function chartLine(c, x, y, w, h, series, off, title, xlab, marks, FONT) {
+  var P = chartFrame(c, x, y, w, h, title, xlab, FONT), n = series[0].v.length, lo = Infinity, hi = -Infinity;
+  series.forEach(function (s) { s.v.forEach(function (v) { if (v === v && v != null) { lo = Math.min(lo, v); hi = Math.max(hi, v); } }); });
+  if (!isFinite(lo)) return; var pad = (hi - lo) * 0.06 + 1e-6; lo -= pad; hi += pad;
+  axes(c, P, off, off + n - 1, lo, hi, FONT, function (v) { return v.toFixed(2); });
+  (marks || []).forEach(function (mv) { var xx = P.x + P.w * (mv - off) / (n - 1); if (xx < P.x || xx > P.x + P.w) return; c.strokeStyle = 'rgba(24,121,78,.6)'; c.setLineDash([3, 3]); c.beginPath(); c.moveTo(xx, P.y); c.lineTo(xx, P.y + P.h); c.stroke(); c.setLineDash([]); });
+  series.forEach(function (s) { c.strokeStyle = s.col; c.lineWidth = s.w || 2; c.setLineDash(s.dash || []); c.beginPath(); var st = false;
+    s.v.forEach(function (v, i) { if (!(v === v) || v == null) { st = false; return; } var xx = P.x + P.w * i / (n - 1), yy = P.y + P.h * (1 - (v - lo) / (hi - lo)); if (!st) { c.moveTo(xx, yy); st = true; } else c.lineTo(xx, yy); }); c.stroke(); c.setLineDash([]); });
+  legend(c, P, series, FONT);
+}
+function chartXY(c, x, y, w, h, series, title, xlab, FONT, bands) {
+  var P = chartFrame(c, x, y, w, h, title, xlab, FONT), x0 = Infinity, x1 = -Infinity, lo = Infinity, hi = -Infinity;
+  series.forEach(function (s) { s.xy.forEach(function (q) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); lo = Math.min(lo, q[1]); hi = Math.max(hi, q[1]); }); });
+  if (!isFinite(x0)) { c.font = '13px ' + FONT; c.fillStyle = '#667085'; c.textAlign = 'center'; c.fillText('không đo được', x + w / 2, y + h / 2); return; }
+  lo = Math.max(0, lo - (hi - lo) * 0.3 - 0.2); hi = hi + (hi - lo) * 0.15 + 0.2; if (x1 === x0) x1 = x0 + 1;
+  (bands || []).forEach(function (b) { c.fillStyle = 'rgba(180,35,24,.15)'; var a = P.x + P.w * (b[0] - x0) / (x1 - x0), e = P.x + P.w * (b[1] - x0) / (x1 - x0); c.fillRect(Math.max(P.x, a), P.y, Math.min(P.x + P.w, e) - Math.max(P.x, a), P.h); });
+  axes(c, P, x0, x1, lo, hi, FONT, function (v) { return v.toFixed(1); });
+  series.forEach(function (s) { c.strokeStyle = s.col; c.lineWidth = s.w || 2; c.setLineDash(s.dash || []); c.beginPath();
+    s.xy.forEach(function (q, i) { var xx = P.x + P.w * (q[0] - x0) / (x1 - x0), yy = P.y + P.h * (1 - (q[1] - lo) / (hi - lo)); if (!i) c.moveTo(xx, yy); else c.lineTo(xx, yy); }); c.stroke(); c.setLineDash([]); });
+  legend(c, P, series.filter(function (s, i) { return i % 2 === 1 || series.length === 1; }).concat(series.length > 1 ? [{col: '#98a2b3', dash: [4, 3], name: 'ảnh gốc'}] : []), FONT);
+}
+function legend(c, P, series, FONT) {
+  c.font = '12px ' + FONT; var xx = P.x + P.w - 6; c.textAlign = 'right';
+  series.slice().reverse().forEach(function (s) { var tw = c.measureText(s.name).width; c.fillStyle = '#1d2330'; c.fillText(s.name, xx, P.y + 12); xx -= tw + 6; c.strokeStyle = s.col; c.lineWidth = 2.5; c.setLineDash(s.dash || []); c.beginPath(); c.moveTo(xx - 18, P.y + 8); c.lineTo(xx, P.y + 8); c.stroke(); c.setLineDash([]); xx -= 30; });
+}
+/* sơ đồ: tấm (khung xám) + vật (hình chữ nhật) + mũi tên dịch */
+function shotDiagram(c, x, y, w, h, sh) {
+  c.strokeStyle = '#98a2b3'; c.lineWidth = 2; c.strokeRect(x + 30, y + 20, w - 60, h - 40);
+  c.fillStyle = '#eef0f4'; c.fillRect(x + 30, y + 20, w - 60, h - 40);
+  var dh = (sh.dirs || []).find(function (d) { return d.dir === 'h'; }), dv = (sh.dirs || []).find(function (d) { return d.dir === 'v'; });
+  var dy = dh && dh.pick ? Math.sign(dh.pick.px) : 0, dx = dv && dv.pick ? Math.sign(dv.pick.px) : 0, cx = x + w / 2, cy = y + h / 2;
+  c.strokeStyle = '#e02424'; c.lineWidth = 1.5; for (var k = 0; k < 3; k++) { c.beginPath(); c.moveTo(x + 30, y + 40 + k * 30); c.lineTo(x + w - 30, y + 40 + k * 30); c.stroke(); }
+  if (!dx && !dy) return;
+  var ex = cx + dx * 46, ey = cy + dy * 34; c.strokeStyle = '#0b6bcb'; c.fillStyle = '#0b6bcb'; c.lineWidth = 4; c.beginPath(); c.moveTo(cx, cy); c.lineTo(ex, ey); c.stroke();
+  var a = Math.atan2(ey - cy, ex - cx); c.beginPath(); c.moveTo(ex, ey); c.lineTo(ex - 14 * Math.cos(a - 0.45), ey - 14 * Math.sin(a - 0.45)); c.lineTo(ex - 14 * Math.cos(a + 0.45), ey - 14 * Math.sin(a + 0.45)); c.closePath(); c.fill();
+  c.font = '12px sans-serif'; c.fillStyle = '#1d2330'; c.textAlign = 'center'; c.fillText('vật dịch trên ảnh 2', cx, y + h - 4);
+}
+async function makeReport(r, im) {
+  var u = r.u16.slice(), res = await call({cmd: 'report', id: im.id, u16: u.buffer, opt: {pitch: pxmm(im)}}, [u.buffer]);
+  var cv = drawReport(r, im, res.rep), jpg = await canvasJpeg(cv, 0.9);
+  return pdfFromJpeg(jpg, cv.width, cv.height, 'Bao cao xu ly anh DR - ' + im.name, r.label);
+}
+function reportName(im, cfg) { return outName(im.name, '', 'derived', cfg).replace(/\.tiff?$/i, '.pdf'); }
+/* Ghi báo cáo cạnh ảnh kết quả (cùng chỗ với exportResult) */
+async function saveReport(r, im, cfg, otherDir, ask, nameOver) {
+  var bytes = await makeReport(r, im), nm = nameOver || reportName(im, cfg);
+  var dir = cfg.where === 'same' ? await srcDirOf(im) : cfg.where === 'other' ? otherDir : cfg.where === 'sub' ? await (await srcDirOf(im)).getDirectoryHandle('IRD_xuat', {create: true}) : null;
+  if (!dir) { download(nm, bytes, 'application/pdf'); return {name: nm, status: 'tải về'}; }
+  if (await fileExists(dir, nm) && !cfg.overwrite) { if (!(ask && confirm('Đã có ' + nm + '. Ghi đè?'))) return {name: nm, status: 'đã có, bỏ qua'}; }
+  await writeFile(dir, nm, bytes); return {name: nm, status: 'đã lưu', dir: dir.name};
+}
+$('#bReport').onclick = async function () {
+  var r = S.expSel; if (!r) { var b = bestFor(S.cur); r = b ? getRes(b.img, b.key) : null; }
+  if (!r) return alert('Chạy thuật toán trước, rồi chọn một kết quả trong bảng.');
+  var cfg = Object.assign({}, EXP); cfg.suffix = cleanSuffix(cfg.suffix) || 'IRD';
+  try { busy('Lập báo cáo PDF…', 0.5); var o = await saveReport(r, imgById(r.img), cfg, S.outDir, true); log('Báo cáo: ' + o.name + ' (' + o.status + (o.dir ? ' → ' + o.dir : '') + ')'); }
+  catch (e) { if (e.name !== 'AbortError' && e.message !== 'Đã huỷ') alert('Lỗi lập báo cáo: ' + e.message); }
+  unbusy();
+};
+
+
+/* ================= v1.2.2: file nhóm HDR-IRD / MER-IRD ================= */
+function groupPrefix(names) {
+  var p = names[0].replace(/\.tiff?$/i, ''); names.forEach(function (n) { n = n.replace(/\.tiff?$/i, ''); var i = 0; while (i < p.length && i < n.length && p[i] === n[i]) i++; p = p.slice(0, i); });
+  p = p.replace(/[\s_\-(]+$/, '').trim(); return p.length >= 3 ? p : stemOf(names[0]);
+}
+async function writeProduct(r, im, nm, cfg, desc) {
+  var u = r.u16.slice(), res = await call({cmd: 'export', id: im.id, u16: u.buffer, variants: ['derived'], desc: desc}, [u.buffer]), bytes = new Uint8Array(res.files[0].bytes);
+  var dir = cfg.where === 'sub' ? await (await srcDirOf(im)).getDirectoryHandle('IRD_xuat', {create: true}) : cfg.where === 'download' ? null : await srcDirOf(im);
+  if (!dir) { download(nm, bytes); return {name: nm, status: 'tải về'}; }
+  await writeFile(dir, nm, bytes); return {name: nm, status: 'đã lưu', dir: dir.name}; // file nhóm luôn được làm mới theo các ảnh hiện có
+}
+async function groupOutputs(loaded, cfg, alg, gi, ng) {
+  var pre = groupPrefix(loaded.map(function (q) { return q.name; }));
+  try {
+    busy('Nhóm ' + (gi + 1) + '/' + ng + ': file nhóm HDR / ghép mở rộng (' + pre + ')…', (gi + 0.95) / ng);
+    var u16s = {}, tr = []; loaded.forEach(function (q) { var b = (q.resU16 || q.T.px).slice().buffer; u16s[q.id] = b; tr.push(b); });
+    var gp = await call({cmd: 'groupProducts', ids: loaded.map(function (q) { return q.id; }), u16s: u16s, evaluate: true, alg: alg}, tr);
+    if (!gp.products.length) { log('Nhóm ' + pre + ': không có bộ ảnh để làm HDR (cùng vị trí, khác thời gian chụp) hoặc ghép mở rộng (chụp dịch / xoay tấm, khớp hình).'); return; }
+    for (var i = 0; i < gp.products.length; i++) {
+      var pr = gp.products[i], base = loaded.find(function (q) { return q.id === (pr.kind === 'hdr' ? pr.id : pr.mainId); }), tag = pr.kind === 'hdr' ? 'HDR' + (pr.idx > 1 ? pr.idx : '') : 'MER';
+      var nm = pre + '_' + tag + '-' + cfg.suffix + '.tif';
+      var im2 = pr.kind === 'hdr' ? base : {id: pr.id, name: nm, info: base.info, W: pr.W, H: pr.H, lines: [], calUsed: base.calUsed, onWall: [], pipe: pr.pipe, dir: base.dir, fh: null};
+      var lab = pr.kind === 'hdr' ? 'HDR từ ' + pr.members.length + ' ảnh (' + pr.exps.map(function (e) { return (e / 1000) + ' s'; }).join(', ') + ')' : 'Ghép mở rộng từ ' + pr.members.length + ' ảnh (' + pr.W + '×' + pr.H + ')';
+      var rr2 = {img: im2.id, key: 'fuse-' + pr.kind, kind: 'fuse', mode: pr.kind, u16: new Uint16Array(pr.u16), metrics: pr.metrics || {}, label: lab, helperNames: pr.members.slice(1)};
+      var desc = noAccent('Image Remove Deadlines v' + IRD.VERSION + '; ' + (pr.kind === 'hdr' ? 'HDR tu ' : 'ghep mo rong tu ') + pr.members.join(', ') + (pr.kind === 'mer' ? '; khung ' + pr.W + 'x' + pr.H + ', anh chinh ' + pr.members[0] + ' tai ' + pr.info.ox + ',' + pr.info.oy : ''));
+      var outs = [await writeProduct(rr2, im2, nm, cfg, desc)];
+      if ($('#fdPdf').checked) { try { outs.push(await saveReport(rr2, im2, cfg, null, false, nm.replace(/\.tiff?$/i, '.pdf'))); } catch (e) { outs.push({name: nm.replace(/\.tiff?$/i, '.pdf'), status: 'lỗi báo cáo: ' + e.message}); } }
+      var note = pr.kind === 'hdr' ? (pr.metrics && pr.metrics.hdr ? 'lấp ' + (pr.metrics.hdr.burnFilled * 100).toFixed(1) + '% vùng cháy của ảnh phơi lâu nhất' + (pr.metrics.hdr.scale.b < 1 ? ', nén thang ×' + pr.metrics.hdr.scale.b.toFixed(2) : '') : '')
+        : 'thêm ' + Math.round(pr.info.gain * 100) + '% diện tích so với ' + pr.members[0] + '; ' + pr.regs.map(function (q) { return q.name + ': ' + (q.rot ? 'xoay ' + q.rot + '°, ' : '') + 'lệch ' + q.dx.toFixed(0) + '/' + q.dy.toFixed(0) + ' px'; }).join('; ');
+      (pr.logs || []).forEach(function (t) { log('  ' + t); });
+      log('Nhóm ' + pre + ': ' + lab + ' → ' + outs.map(function (o) { return o.name + ' (' + o.status + ')'; }).join(', ') + '. ' + note);
+      $('#fdSum').innerHTML += '<div class="note">' + esc(nm) + ': ' + esc(lab) + ' – ' + esc(note) + '</div>';
+      var st = (pr.metrics && pr.metrics.status) || {};
+      await appendLog([[new Date().toLocaleString(), nm, pr.kind === 'hdr' ? 'Đã tạo ảnh HDR' : 'Đã tạo ảnh ghép mở rộng', note + ((st.why || []).length ? '; ' + st.why.join('; ') : ''), pr.kind === 'hdr' ? 'HDR' : 'Ghép mở rộng',
+        pr.members.join(', '), '', '', '', '', pr.metrics && pr.metrics.keepSpot != null ? Math.round(Math.min(pr.metrics.keepSpot, pr.metrics.keepCrack) * 100) : '', pr.metrics ? fmt(pr.metrics.resMax) : '', pr.metrics ? fmt(pr.metrics.noiseRatio, 2) : '', pr.metrics ? fmt(pr.metrics.score, 2) : '', st.text || '', outs.map(function (o) { return o.name; }).join(' | ')]]);
+      FD.state.groups = FD.state.groups || {}; FD.state.groups[pre + '_' + tag] = {members: pr.members, outputs: outs.map(function (o) { return o.name; }), time: new Date().toISOString(), kind: pr.kind};
+      if (pr.kind === 'mer') await call({cmd: 'unload', id: pr.id});
+    }
+    await saveState();
+  } catch (e) { log('Nhóm ' + pre + ': lỗi file nhóm: ' + e.message); try { await appendLog([[new Date().toLocaleString(), pre, 'Lỗi file nhóm', e.message]]); } catch (x) {} }
+}
+/* ================= hướng dẫn ================= */
+function openHelp(anchor) { $('#mHelp').style.display = 'flex'; if (anchor) { var el = document.getElementById(anchor); if (el) el.scrollIntoView(); } }
+$('#bHelp').onclick = function () { openHelp(); };
+$('#mHelp').onclick = function (e) { if (e.target === this || e.target.dataset.close) this.style.display = 'none'; };
+(function () {
+  var T = IRD.THRESH;
+  $('#helpBody').innerHTML = '<h3>Hướng dẫn Image Remove Deadlines v' + IRD.VERSION + '</h3>' +
+  '<p class="mut">Mục lục: <a href="#h-v14">Đo và xem sơ bộ (v1.4)</a> · <a href="#h-v13">Mới trong v1.3</a> · <a href="#h-v121">Xoay tấm, ghép lai, HDR</a> · <a href="#h-v12">Mới trong v1.2</a> · <a href="#h-quick">Dùng nhanh</a> · <a href="#h-folder">Xử lý thư mục</a> · <a href="#h-save">Lưu file</a> · <a href="#h-score">Chấm điểm</a> · <a href="#h-thr">Ngưỡng dùng được</a> · <a href="#h-improve">Cải thiện điểm</a> · <a href="#h-cal">Hiệu chuẩn</a> · <a href="#h-note">Lưu ý</a></p>' +
+
+  '<h4 id="h-v12">Mới trong v1.2: giữ thành ống</h4>' +
+  '<p><b>Vì sao v1.1 làm lẹm thành ống.</b> Với ống đặt gần song song hàng/cột detector, mép thành ống cũng là một vệt thẳng, nên bộ dò coi là line lỗi rồi sửa luôn (có dải rộng tới 60–70 px, vì ống hơi nghiêng). Ngoài ra, khi line chạy dọc thành ống, cách sửa cũ kéo trung bình mỗi hàng về giá trị nội suy, làm phẳng đỉnh sáng của thành. Trên Input 21, v1.1 làm mỏng thành 5–11 px (0,7–1,5 mm).</p>' +
+  '<p><b>Phân xử line / cấu trúc</b> (cột <i>Phân xử</i>, ô <i>Bảo vệ cấu trúc vật</i>). Một dải chỉ thấy trên ảnh được coi là <span class="tag st">cấu trúc</span> và <b>không sửa</b> khi: vị trí dao động giữa các đoạn ≥ ' + IRD.GUARD.posMad + ' px; trôi dọc line ≥ ' + IRD.GUARD.driftMin + ' px (line thật cố định theo detector); độ lệch đổi dấu (dải ≥ ' + IRD.GUARD.wR + ' px); dải rộng ≥ 16 px; hoặc mô hình thành ống giải thích được. Line có trong <b>hiệu chuẩn</b>, hoặc gặp ở cùng chỗ trên <b>≥ ' + IRD.GUARD.nLearn + ' cảnh khác</b> (bản đồ học), luôn là line lỗi. Bấm tích để buộc sửa một dải cấu trúc.</p>' +
+  '<p><b>Bản đồ line học</b>: mỗi ảnh mở ra, các line lỗi được ghi theo số seri tấm (trình duyệt nhớ). Line thật của tấm lặp lại ở mọi ảnh; cấu trúc vật đổi chỗ theo cảnh. App có sẵn bản đồ mẫu của tấm 18024A học từ 14 ảnh Input 21 (21/11/2026).</p>' +
+  '<p><b>Tự động giữ thành ống</b> (thuật toán mặc định mới): line nằm dọc trong vùng thành ống dùng mô hình thành ống (dây cung qua vành khuyên, có làm mờ) làm nền, chỉ bỏ độ lệch trơn của line, giữ nguyên đỉnh thành, hạt nhiễu, chỉ thị; các line khác sửa như Tự động v1.1. Bản cũ vẫn có, tên <i>Tự động v1.1</i>, để đối chiếu.</p>' +
+  '<p><b>Giữ thành ống</b> (cột mới trong bảng điểm, khi tìm thấy ống): cấy line giả lên mép ngoài, giữa thành, đỉnh tiếp tuyến trong; đo % độ cao đỉnh thành còn giữ và độ lệch chiều dày. Dưới ' + Math.round(T.wallOk * 100) + '% hoặc lệch &gt; ' + T.dThickOk + ' px thì hạ xuống <i>Dùng thận trọng</i>; dưới ' + Math.round(T.wallMin * 100) + '% hoặc &gt; ' + T.dThickMax + ' px: <i>Chỉ để xem</i>.</p>' +
+  '<p><b>Ống &amp; gợi ý chụp ảnh 2</b> (thanh bên): hướng ống, chiều dày thành (px, mm tại mặt tấm), mực chất lỏng nếu thấy, line nằm dọc thành. Gợi ý ảnh 2: độ dịch tấm nhỏ nhất (vuông góc với line) để mọi chỗ lỗi của ảnh 1 rơi vào chỗ tốt và thành ống không nằm trên line, chịu được sai số đặt tấm ±3 mm; có line chạy dọc thành thì gợi ý xoay tấm 90°.</p>' +
+  '<p><b>Báo cáo PDF 1 trang</b> (nút <i>Báo cáo PDF…</i>, ô <i>kèm báo cáo PDF</i> khi xuất, ô <i>báo cáo PDF mỗi ảnh</i> khi xử lý thư mục): ảnh trước/sau có đánh dấu line, đánh giá và chỉ số, profile ngang qua ống, chiều dày thành dọc trục (tô đỏ đoạn nghi mỏng), mực chất lỏng, gợi ý ảnh 2, ô ký. Lưu cạnh file _IRD với cùng tên, đuôi .pdf. Chiều dày là số đo trên ảnh (tại mặt tấm, chưa chia hệ số phóng đại), dùng để so sánh và phát hiện vùng mỏng.</p>' +
+
+  '<h4 id="h-v122">Mới trong v1.2.2: file nhóm HDR-IRD và MER-IRD</h4>' +
+  '<p>Khi xử lý thư mục (ô <i>file nhóm HDR-IRD / MER-IRD</i>, mặc định bật), ngoài file <code>_IRD</code> của từng ảnh, mỗi nhóm cùng đối tượng còn có:</p><ul>' +
+  '<li><b><code>&lt;phần đầu tên&gt;_HDR-IRD.tif</code></b>: các ảnh cùng vị trí (lệch &lt; 10 px, không xoay) chụp với thời gian khác nhau ≥ 10%, trộn HDR trên khung của ảnh phơi lâu nhất; line lỗi (trùng chỗ ở mọi ảnh) sửa như 1 ảnh. Mức xám có thể bị nén (tối đa ×0,6).</li>' +
+  '<li><b><code>&lt;phần đầu tên&gt;_MER-IRD.tif</code></b>: các ảnh chụp dịch hoặc xoay tấm (khớp hình) ghép thành một ảnh rộng hơn (khung bao mọi ảnh, kích thước khác ảnh gốc). Đầu vào là các ảnh đã sửa line; ở chỗ line của ảnh này, dữ liệu thật của ảnh kia được ưu tiên; mép khung được hoà dần 64 px.</li></ul>' +
+  '<p>Kèm báo cáo PDF cùng tên. Nhật ký ghi các ảnh thành phần, độ lệch / xoay, phần diện tích thêm. File <code>_IRD</code> từng ảnh không còn trộn HDR (trừ khi chọn <i>ưu tiên HDR</i>); ảnh cùng vị trí chỉ dùng để lấp line khi line không trùng chỗ.</p>' +
+  '<h4 id="h-v14">Mới trong v1.4: Đo và xem sơ bộ</h4>' +
+  '<p>Nút <b>Đo và xem sơ bộ ▾</b> (cạnh Hướng dẫn). Mọi phép đo làm trên <b>khung đang chọn</b> (khung có viền xanh lá; bấm vào khung khác để đổi). Nên đo trên kết quả đã sửa line: line chưa sửa nằm dọc thành làm sai số đo. Kết quả hiện trong bảng nổi ở góc phải khung xem và vẽ lên ảnh; <i>Xuất CSV</i> ghi mọi điểm đo.</p><ul>' +
+  '<li><b>1. Đo chiều dày theo đường vẽ tay.</b> Kéo một đoạn ngắn <i>cắt ngang</i> thành (từ nền ngoài ống qua hết thành vào lòng ống): đo một chỗ, tự quy về hướng vuông góc với thành và ghi góc lệch của đoạn vẽ. Vẽ một đường <i>dọc theo</i> thành (thẳng hay cong): đo mỗi 24 px theo đường vẽ, ghi trung vị, nhỏ nhất, và tô đỏ đoạn nghi mỏng (nhỏ hơn trung vị quá max(2 px, 10%, 3·MAD), cùng tiêu chí v1.2). Bấm một chỗ (không kéo) thì đo như 3b.</li>' +
+  '<li><b>2. Đo nhiều ống và ống cong.</b> App tìm các mép mạnh trên ảnh, xác nhận mép nào là thành ống (mép ngoài dốc mạnh từ nền + đỉnh tiếp tuyến trong + lòng ống thấp hơn đỉnh), rồi <i>bám thành</i> từng bước 24 px, cập nhật hướng theo chính mép vừa đo, nên đi được qua cút và ống cong. Hai thành có pháp tuyến ngược chiều, song song, được ghép thành một ống: đường kính ngoài, đường tâm, góc cong, bán kính cong. Thành lẻ nằm trong lòng một ống (thường là mặt thoáng chất lỏng, lớp cặn) được ghi riêng, không tính là thành ống. Điểm có nền phía ngoài khác hẳn phần còn lại (chồng nhánh, mặt bích) bị bỏ khi xét mỏng.</li>' +
+  '<li><b>3a. Bản đồ bất thường trong lòng ống.</b> Duỗi thẳng mỗi ống theo đường tâm (tìm ở mục 2), trừ "ống đều" (profile ngang ống lấy trung vị dọc trục + xu hướng chậm dọc trục, loại ngoại lai), chuẩn hoá theo nhiễu thành điểm z. Khung xem chuyển sang <i>Bản đồ bất thường</i>: <span style="color:#1d7fe0">xanh</span> = giảm vật liệu (nghi ăn mòn, hố, bọt khí trong chất lỏng), <span style="color:#c26400">cam</span> = tăng vật liệu (cặn, vật lạ, ống khác chồng lên). Bảng liệt kê từng vùng: vị trí, cỡ (mm), z, ΔD. Đổi ngưỡng |z| ngay trong bảng. Không thấy ống nào thì app dùng mô hình ống thẳng của v1.2, hoặc trừ nền trơn (chế độ chung). Line chưa sửa trên ảnh gốc được che khỏi bản đồ.</li>' +
+  '<li><b>Nền cháy sát mép ngoài</b> (vùng nền quá liều): app vẫn thấy mép ống, nhưng mép đo được là chỗ ảnh hết cháy, có thể nằm lệch vào trong so với mép thật, nên chiều dày có thể nhỏ hơn thật. Bảng ghi <i>nền cháy sát mép</i> và app không khớp mô hình ở các điểm này. Nên dùng ảnh phơi ngắn hơn hoặc ảnh HDR (v1.2.2) để đo.</li>' +
+  '<li><b>3b. Đo từ một điểm.</b> Bấm một điểm trên thành ống. App lấy hướng thành từ gradient quanh điểm bấm (tensor cấu trúc), lấy profile vuông góc ±200 px, tìm mép ngoài và đỉnh tiếp tuyến trong ở hai bên, rồi đo thêm hai điểm cách 20 px dọc thành để chỉnh lại hướng pháp tuyến.</li></ul>' +
+  '<p><b>Bù độ nhoè.</b> Đỉnh tiếp tuyến trong là một mũi nhọn; độ nhoè của ảnh kéo đỉnh ra phía thành, nên đo đỉnh–mép cho chiều dày nhỏ hơn thật khoảng 2–3 px. App khớp mô hình thành ống (dây cung qua vành khuyên, có làm mờ Gauss, bán kính và độ phi tuyến tự do) và dùng kết quả mô hình khi khớp tốt (sai số ≤ 2,5 lần nhiễu). Với đường đo và thành tự dò, app khớp ở 5 điểm đại diện rồi cộng độ bù trung vị cho mọi điểm. Khi mô hình không khớp, bảng ghi <i>đỉnh–mép</i>.</p>' +
+  '<p><b>Đơn vị.</b> px; mm tại mặt tấm = px × kích thước điểm ảnh; <b>mm thật</b> = mm tại tấm / M, với M = SDD / (SDD − OFD) theo EN 16407-1 (OFD: khoảng cách mặt tấm → trục ống). Nhập SDD, OFD trong bảng đo; để trống thì M = 1.</p>' +
+  '<p class="mut">Đây là số đo sơ bộ để so sánh và khoanh vùng nghi ngờ, không thay cho phép đo chiều dày chính thức theo quy trình (EN 16407-1, IQI, mẫu chuẩn bậc).</p>' +
+  '<h4 id="h-v13">Mới trong v1.3: giao diện</h4><ul>' +
+  '<li><b>▶ Chạy &amp; chấm điểm</b> có thêm trên thanh trên cùng, cạnh <i>Mở ảnh…</i>, không phải cuộn thanh bên. Nút ở cuối mục Thuật toán vẫn giữ nguyên; hai nút làm cùng một việc.</li>' +
+  '<li><b>▾ Thu gọn</b> (đầu bảng <i>Kết quả và chấm điểm</i>): ẩn bảng, chỉ còn một dòng tiêu đề để khung xem ảnh rộng hơn. Bấm <b>▴ Hiện bảng (n)</b> để hiện lại; n là số kết quả của ảnh đang chọn. App nhớ lựa chọn cho lần mở sau. Khi thu gọn, dòng tiêu đề vẫn ghi kết quả được gợi ý.</li>' +
+  '<li>Đóng hết ảnh thì lời nhắc <i>Bấm Mở ảnh… hoặc kéo thả file</i> hiện lại ở thanh bên và giữa khung xem.</li>' +
+  '<li><b>About</b>: phiên bản, ngày dựng, bản quyền PHATECO, liên hệ. Phím Esc đóng Hướng dẫn / About.</li>' +
+  '<li>Sửa lỗi: nút <i>Đóng</i> của Hướng dẫn có thể đóng nhầm ảnh đầu tiên đang mở; ô chọn nguồn của khung xem bị trống ngay sau khi mở ảnh.</li></ul>' +
+  '<h4 id="h-v121">Mới trong v1.2.1: ảnh xoay tấm, ghép lai, HDR</h4>' +
+  '<p><b>Nhận cùng đối tượng theo tên</b>: hai ảnh cùng phần đầu tên (ví dụ <i>24-V-175 (014) 1</i> và <i>24-V-175 (014) ok</i>, hoặc trùng mã vị trí <i>24-V-175</i>) được gom một nhóm; mở cùng lúc thì ảnh sau tự là ảnh phụ, ảnh khác tên tự để <i>Bỏ</i>. Nội dung ảnh vẫn quyết định có ghép hay không.</p>' +
+  '<p><b>Ảnh chụp với tấm xoay</b>: căn khớp quét quanh cả 0°, 90°, 180°, 270° (±10°), sau đó dịch + xoay mịn. Line lỗi của tấm vẫn ở cùng chỗ trên ảnh (theo detector), còn vật thì xoay: nhờ vậy xoay tấm 180° hoặc dịch tấm đều giúp lấp line bằng dữ liệu thật.</p>' +
+  '<p><b>Ghép lai (từng line)</b>: với mỗi line, so độ lệch còn lại của kết quả ghép và kết quả sửa 1 ảnh, chọn cái tốt hơn (ưu tiên dữ liệu thật khi cả hai ≤ 3σ hoặc gần bằng nhau). Xử lý thư mục tự thử ghép, 1 ảnh và ghép lai rồi chọn.</p>' +
+  '<p><b>HDR</b>: ảnh cùng vị trí (lệch &lt; 10 px, không xoay) chụp với thời gian khác nhau ≥ 10% được trộn: quy về thang mức xám của ảnh chính bằng ánh xạ học từ các điểm chung, trọng số giảm dần ở gần cháy / bão hoà, ảnh phơi lâu hơn nặng hơn; vùng cháy của ảnh này lấy từ ảnh kia; line lỗi được lấp bằng ảnh khác nếu được, phần còn lại sửa như 1 ảnh. Khi có vùng cháy được lấp, thang log được nén tuyến tính để vừa dải 16-bit: <b>mức xám ảnh HDR không so trực tiếp với ảnh gốc</b> (đo tương đối, chiều dày theo hình học thì không đổi). Khi mở nhiều ảnh, chọn <i>Ghép: HDR</i>; xử lý thư mục tự làm HDR khi gặp bộ ảnh như vậy.</p>' +
+
+  '<h4 id="h-quick">1. Dùng nhanh (từng ảnh)</h4><ol>' +
+  '<li><b>Mở ảnh…</b> (hoặc kéo thả) một hay nhiều TIFF 16-bit của NOVO. Ảnh gốc chỉ được đọc, không bao giờ bị ghi.</li>' +
+  '<li>Xem <b>Bản đồ line lỗi</b>: bấm một dòng để phóng tới; bỏ tích để không sửa line đó. Loại: <span class="k-dead">chết</span> (mất tín hiệu), <span class="k-gain">lệch nhạy</span> (còn tín hiệu, sửa được bằng dữ liệu thật của ảnh), <span class="k-weak">lệch nhẹ</span> (&lt; 3%).</li>' +
+  '<li>Nhiều ảnh cùng vị trí: một ảnh là <b>Ảnh chính</b>, các ảnh khác là <b>Ảnh phụ</b>. App căn khớp (dịch + xoay ±10°), chỉnh mức xám, lấp line lỗi của ảnh chính bằng dữ liệu thật của ảnh phụ.</li>' +
+  '<li><b>Chạy &amp; chấm điểm</b> → so sánh ở 1/2/4 khung hoặc <b>Trượt</b>; <b>Soi line</b> (phím H) để thấy line còn sót; khung <i>Nguồn điểm ảnh</i> của kết quả ghép: vàng = dữ liệu thật từ ảnh phụ, đỏ = nội suy.</li>' +
+  '<li>Chọn kết quả → <b>Xuất…</b>. <b>★ Mặc định</b> đặt thuật toán cho xử lý thư mục.</li></ol>' +
+
+  '<h4 id="h-folder">2. Xử lý thư mục (tự động)</h4><ul>' +
+  '<li><b>Xử lý thư mục…</b> (hoặc kéo thả một thư mục vào cửa sổ) → chọn thư mục ảnh. App tự tìm ảnh TIF (tuỳ chọn gồm thư mục con), bỏ qua file kết quả (tên có hậu tố), ảnh tối (Black/Dark/Nen) và ảnh trong thư mục hiệu chuẩn.</li>' +
+  '<li><b>Tự gom ảnh liên quan</b>: hai ảnh cùng thư mục được coi là cùng vị trí khi phần đầu tên của ảnh này là phần đầu tên của ảnh kia, sau khi bỏ hậu tố A/B/C/D, số giây ("11s"), số thứ tự cuối (" 4", "-1"). Ví dụ <i>20-V-431 4</i>, <i>20-V-431-1 5</i>, <i>20-V-431 lan2</i> cùng nhóm; <i>20-V-084</i> khác nhóm.</li>' +
+  '<li><b>Tự chọn ảnh phù hợp</b>: với từng ảnh, app căn khớp với mọi ảnh trong nhóm và loại ảnh khác kích thước, khác detector, hoặc không khớp hình (điểm khớp thô &lt; 0,3, chồng lấp &lt; 50%, xoay xoay &gt; 3°gt; 10°, sai lệch mép &gt; 15%). Sau đó chọn lần lượt ảnh phủ được nhiều chỗ lỗi nhất (tối đa 3); ảnh không phủ thêm được ≥ 1% bị bỏ. Có ảnh phụ thì app (mặc định) <b>thử cả ghép lẫn sửa 1 ảnh</b>, chấm điểm cả hai rồi giữ cách có đánh giá tốt hơn (cùng mức thì điểm thấp hơn); cả hai điểm được ghi vào nhật ký. Không có ảnh phụ phù hợp thì sửa 1 ảnh bằng thuật toán mặc định. Mỗi ảnh gốc đều có file kết quả riêng.</li>' +
+  '<li><b>Nhật ký</b> <code>IRD_nhat_ky.csv</code> (mở bằng Excel): mỗi lần chạy thêm dòng cho từng ảnh: đã xử lý / lỗi và lý do, cách làm, ảnh phụ đã dùng (và lý do không dùng ảnh khác), có dùng hiệu chuẩn không, các chỉ số, đánh giá, tên file xuất.</li>' +
+  '<li><b>Không làm lại</b>: <code>IRD_trang_thai.json</code> ghi kích thước + thời gian sửa của từng ảnh đã làm. Mở lại thư mục: chỉ làm ảnh mới, ảnh đã thay đổi, hoặc ảnh chưa có file kết quả với hậu tố hiện tại. Ảnh lỗi lần trước chỉ làm lại khi tích <i>Làm lại file lỗi</i>. Ảnh cũ trong nhóm có ảnh mới chỉ làm lại khi tích <i>Cập nhật ảnh cũ khi có ảnh mới cùng nhóm</i> (ảnh cũ vẫn được dùng làm ảnh phụ cho ảnh mới).</li></ul>' +
+
+  '<h4 id="h-save">3. Lưu file</h4><ul>' +
+  '<li>Tên: <code>&lt;tên gốc&gt;_&lt;hậu tố&gt;.tif</code>, hậu tố mặc định <b>IRD</b>, sửa được (chữ, số, - và _), app nhớ cho lần sau. Có thể thêm mã thuật toán (<code>_IRD-gain.tif</code>) khi muốn giữ nhiều phiên bản để so.</li>' +
+  '<li>Nơi lưu: <b>cạnh ảnh gốc</b> (mặc định), thư mục con <code>IRD_xuat</code> (chế độ thư mục), thư mục khác, hoặc tải về. Ảnh mở lẻ: trình duyệt không cho biết thư mục của file, nên lần đầu app mở hộp chọn thư mục ở đúng chỗ, bấm <i>Chọn thư mục</i> một lần.</li>' +
+  '<li>File đích đã có: hỏi ghi đè (từng ảnh) hoặc bỏ qua (chế độ thư mục), trừ khi tích <i>Ghi đè</i>.</li>' +
+  '<li><b>Bản nên giữ: _IRD (DERIVED)</b>. Cùng mở được bằng NOVO-DR Touch như bản _thegoc, nhưng có mã ảnh (SOPInstanceUID) mới và ghi rõ là ảnh đã xử lý (ImageType = DERIVED, DerivationDescription: thuật toán, line đã sửa, ảnh gốc). Bản _thegoc trùng mã ảnh với ảnh gốc nên dễ nhầm hoặc bị ghi chồng khi đưa vào hệ thống lưu trữ; chỉ bật khi thật cần.</li></ul>' +
+
+  '<h4 id="h-score">4. Cơ chế chấm điểm</h4>' +
+  '<p>App tự kiểm tra trên chính ảnh: chọn các <b>dải thử</b> là vùng ảnh tốt nằm cạnh line thật (cùng bề rộng), <b>cấy chỉ thị giả</b> vào dải thử (chấm tròn sáng hơn 10% cỡ bằng bề rộng dải, vết nứt chéo tối hơn 10% cắt qua dải), rồi đè lên đó một <b>line lỗi giả</b>: loại "chết" (mất tín hiệu) và loại "lệch độ nhạy" (×0,75 + độ lệch). Chạy thuật toán, so với ảnh thật trước khi đè.</p><ul>' +
+  '<li><b>Giữ chỉ thị (chấm / nứt)</b>: độ tương phản của chỉ thị giả còn lại sau khi sửa, so với ban đầu. 100% = giữ nguyên, 0% = mất hẳn. Chỉ số quan trọng nhất cho NDT: nội suy chỉ đoán từ hai bên nên chỉ thị nằm trong line gần như mất hết; hiệu chỉnh độ nhạy và ghép ảnh dùng dữ liệu thật nên giữ được. Với ghép, chỉ thị được cấy vào cả ảnh phụ đúng vị trí vật lý.</li>' +
+  '<li><b>Sai số tự thử (chết / nhạy)</b>: sai lệch RMS so với ảnh thật trên dải thử, đơn vị là nhiễu điểm ảnh (đo theo hiệu 2 điểm cách 3 px). Khoảng 1–1,5 là ngang mức nhiễu.</li>' +
+  '<li><b>Độ nhám</b>: hạt nhiễu trong vùng sửa so với hai bên (sai phân bậc 2 dọc line, chuẩn hoá theo √mức xám). 1 = tự nhiên; &lt; 1 = vùng sửa trơn hơn, dễ nhìn ra; &gt; 1 = nhiễu hơn.</li>' +
+  '<li><b>Lệch còn lại TB / max</b>: độ lệch của cả line so với hàng kề sau khi sửa, tính bằng trung vị dọc line, đơn vị là nhiễu của phép đo (σ). &lt; 3 là không thấy khi soi.</li>' +
+  '<li><b>Điểm</b> = sai số tự thử + 0,6 × |log₂ độ nhám| + 0,15 × (lệch max − 3, nếu dương) + 1,5 × (1 − giữ chỉ thị). <b>Thấp là tốt.</b> ★ = điểm thấp nhất. Với 1 ảnh, sai số tự thử được trộn theo tỉ lệ line chết / line lệch nhạy thật của ảnh.</li></ul>' +
+
+  '<h4 id="h-thr">5. Ngưỡng dùng được</h4>' +
+  '<table><tr><th>Đánh giá</th><th>Điều kiện</th><th>Ý nghĩa</th></tr>' +
+  '<tr><td>' + badge({level: 'dat', text: 'Đạt'}) + '</td><td>giữ chỉ thị (cả chấm và nứt) ≥ ' + T.keepOk * 100 + '%, lệch còn lại max ≤ ' + T.resOk + 'σ, độ nhám ' + T.nrLo + '–' + T.nrHi + '</td><td>Dùng được, kể cả để đánh giá chỉ thị nằm trong vùng line.</td></tr>' +
+  '<tr><td>' + badge({level: 'than_trong', text: 'Dùng thận trọng'}) + '</td><td>giữ chỉ thị ≥ ' + T.keepMin * 100 + '%, lệch max ≤ ' + T.resMax + 'σ, độ nhám ' + T.nrLo2 + '–' + T.nrHi2 + '</td><td>Dùng được; soi lại line còn sót (Soi line) và xác nhận chỉ thị nằm trong line bằng ảnh khác.</td></tr>' +
+  '<tr><td>' + badge({level: 'chi_xem', text: 'Chỉ để xem'}) + '</td><td>còn lại</td><td>Ảnh sạch hơn để xem, nhưng <b>không đánh giá chỉ thị nằm trong vùng line</b> (dữ liệu ở đó là nội suy).</td></tr></table>' +
+  '<p>Về điểm tổng hợp: ≤ 1,5 tốt; 1,5–2,5 dùng được; &gt; 2,5 nên xem lại. Đây là tiêu chí kỹ thuật của app, không phải ngưỡng của ISO 17636-2 / ASTM E2737; chất lượng ảnh vẫn phải kiểm theo IQI/SNR như quy trình. Đánh giá chỉ nói về vùng line đã sửa, không nói về cả ảnh.</p>' +
+
+  '<h4 id="h-improve">6. Muốn điểm tốt hơn</h4><ul>' +
+  '<li><b>Còn line sót</b> (lệch max cao, Soi line còn thấy): hạ <b>Độ nhạy k</b> (6 → 5 hoặc 4,5) để dò thêm line mờ; tăng <b>Nới</b> lên 3 nếu mép line còn viền; nạp <b>hiệu chuẩn</b> (bắt được line sát mép vật, vùng sáng); hoặc chọn "Lấy tất cả" line hiệu chuẩn.</li>' +
+  '<li><b>Giữ chỉ thị thấp</b>: đang dùng nội suy. Chọn <b>Hiệu chỉnh độ nhạy</b> hoặc <b>Tự động</b> (dùng dữ liệu thật khi line còn tín hiệu). Line chết thật thì chỉ <b>ghép ảnh</b> mới giữ được: chụp thêm ảnh B, dịch tấm <b>vuông góc với line</b>, khoảng dịch lớn hơn cụm line rộng nhất (với tấm 18024A hiện nay ≥ 5 mm, đã thử 22 mm cho kết quả 96% dữ liệu thật).</li>' +
+  '<li><b>Độ nhám &lt; 0,8</b> (vùng sửa trơn): tránh Khuếch tán (PDE); dùng Hướng cạnh + vân nhiễu, Hiệu chỉnh độ nhạy, hoặc ghép. <b>Độ nhám &gt; 1,25</b>: line có độ nhạy rất thấp bị khuếch đại nhiễu: giảm Nới, hoặc dùng ghép.</li>' +
+  '<li><b>Ghép kém</b> (nội suy % cao, cảnh báo khớp kém): ảnh phụ phải cùng vị trí vật, cùng detector, góc xoay nhỏ; liều gần nhau; tránh để line của hai ảnh trùng chỗ (dịch song song với line là vô ích).</li>' +
+  '<li>Ở chế độ <b>Trung bình</b>, độ nhám &gt; 1 là bình thường (vùng ngoài line đã giảm nhiễu nhờ trung bình).</li></ul>' +
+
+  '<h4 id="h-cal">7. Thư mục hiệu chuẩn</h4>' +
+  '<p><b>Dùng để làm gì</b>: NOVO lưu ảnh tối (không tia) và ảnh sáng (tia đều) của bộ hiệu chuẩn. App dò các cột/hàng lỗi trên hai ảnh này (lệch mức tối, lệch độ nhạy), quay về toạ độ ảnh chụp (thử 4 góc; vùng cắt lấy từ XML hoặc tự dò), rồi gộp với line dò trên phim: line chết trên hiệu chuẩn (lệch ≥ 20%) luôn được lấy; line khác chỉ lấy khi phim xác nhận (≥ 4σ).</p>' +
+  '<p><b>Cần tối thiểu</b>:</p><ul>' +
+  '<li>Nên có: file <code>&lt;số seri&gt;.xml</code> (ví dụ <code>18024A.xml</code>) + 2 ảnh <code>pixmap….tif</code> của <b>bộ đang dùng lúc chụp</b> (tên bộ ở <i>CurrentBundle</i> trong XML, ví dụ thư mục <i>Gamma {2026-11-20 22-05-55}</i>: <code>pixmap7532.tif</code> ảnh tối, <code>pixmap48556.tif</code> ảnh sáng). Có thể chép nguyên thư mục <code>Detectors\\18024A</code>; app chỉ đọc XML và 2 ảnh cần thiết.</li>' +
+  '<li>Không có XML: chỉ 2 ảnh pixmap (tối + sáng) vẫn dùng được. App phân biệt theo mức xám và tự dò vùng cắt (có thể lệch 1 px, được bù bằng phần nới 2 px).</li>' +
+  '<li>Chỉ có ảnh tối: dùng được nhưng yếu (không thấy line lệch độ nhạy, không phân biệt line chết).</li>' +
+  '<li>Không cần: <i>Default, UCF, Lookout, Root, defects.xml</i>, các bộ cũ.</li></ul>' +
+  '<p><b>Khi không có hiệu chuẩn</b>: app chỉ dò line trên phim. Kết quả vẫn tốt với line thấy rõ, nhưng có thể <b>sót line</b> nằm sát mép vật, ở vùng cháy/sáng một phần, hoặc line mờ (trên ảnh 20-V-431: không hiệu chuẩn sót 2 line, trong đó 1 line lệch tới 311σ; có hiệu chuẩn: không sót).</p>' +
+  '<p><b>Cách để sẵn trong thư mục ảnh</b>: tạo thư mục con <code>Hieu chuan</code> (nút <i>Tạo thư mục "Hieu chuan"</i> trong Xử lý thư mục, kèm file hướng dẫn), chép file hiệu chuẩn vào. Khi xử lý thư mục, app tự tìm thư mục tên <i>Hieu chuan / Detectors / Calibration</i>; có file thì dùng, không có thì chạy không hiệu chuẩn. Bản đồ đã tính được nhớ lại nếu các file không đổi.</p>' +
+  '<p><b>So sánh có / không hiệu chuẩn</b> (chế độ <i>Tự động</i>): với mỗi ảnh, app sửa theo cả hai cách bằng cùng thuật toán, đếm <b>line còn sót</b> (mọi line thấy được trên ảnh gốc ≥ 4σ, từ bất kỳ nguồn nào, mà sau khi sửa vẫn ≥ 4σ) và <b>line sửa thừa</b> (sửa ở chỗ có vật mà ảnh gốc không thấy line), rồi chọn cách tốt hơn. Kết quả hiện ở mục Hiệu chuẩn và ghi trong nhật ký. Nếu hiệu chuẩn không có lợi và khớp kém (dưới một nửa line hiệu chuẩn thấy được trên ảnh), hoặc khác số seri detector, hoặc bộ hiệu chuẩn mới hơn lần hiệu chuẩn lúc chụp, app <b>nhắc kiểm tra lại thư mục hiệu chuẩn</b>: đúng detector, đúng bộ đang dùng khi chụp (xem <i>LastCorrectionTime</i> của ảnh và ngày của bộ).</p>' +
+
+  '<h4 id="h-note">8. Lưu ý</h4><ul><li>Vùng nội suy không phải dữ liệu thật. Không đánh giá chỉ thị nằm trong vùng đã nội suy.</li>' +
+  '<li>Căn khớp có thể nhầm với vật gần đối xứng; luôn xem khung Hiệu số / Nguồn điểm ảnh trước khi dùng kết quả ghép quan trọng.</li>' +
+  '<li>Chỉ hỗ trợ TIFF 16-bit không nén (định dạng của NOVO). Chạy tốt nhất trên Chrome hoặc Edge.</li></ul>' +
+  '<div class="ft"><button data-close="1">Đóng</button></div>';
+})();
+
+/* ================= v1.4: Đo và xem sơ bộ ================= */
+var MS = {tool: null, list: [], pipes: {}, anom: {}, paneIdx: null, drag: null, show: true, nextId: 1, min: false,
+  gCache: new WeakMap(), pCache: new WeakMap(), zt: LS.get('meas.zt', 5)};
+var MTOOLS = {
+  draw: {name: '1. Đo chiều dày theo đường vẽ tay', hint: '<b>Kéo một đoạn cắt ngang thành ống</b> (từ nền ngoài ống, qua hết thành, vào lòng ống): đo 1 điểm, tự quy về hướng vuông góc với thành.<br><b>Vẽ dọc theo thành</b> (đường dài, cong được): đo liên tục mỗi 24 px dọc đường vẽ, đánh dấu đoạn nghi mỏng.'},
+  pipes: {name: '2. Đo nhiều ống và ống cong', hint: 'App tự tìm mọi thành ống trên ảnh của khung đang chọn, bám theo thành (đi được qua cút, ống cong), đo chiều dày dọc thành và ghép hai thành đối diện thành một ống.'},
+  anom: {name: '3a. Bản đồ bất thường trong lòng ống', hint: 'Trừ phần "ống đều" (profile ngang ống + xu hướng chậm dọc trục), chuẩn hoá theo nhiễu. <span style="color:#1d7fe0">Xanh</span>: giảm vật liệu (nghi ăn mòn, hố, bọt). <span style="color:#e07b00">Cam</span>: tăng vật liệu (cặn, vật lạ, ống khác chồng lên).'},
+  point: {name: '3b. Đo từ một điểm trên thành ống', hint: '<b>Bấm một điểm trên thành ống</b> (giữa mép ngoài và lòng ống). App tự tìm hướng thành, dò sang hai bên tìm mép ngoài và đỉnh tiếp tuyến trong rồi đo chiều dày.'}
+};
+(function () {
+  var hb = $('#bHelp'), b = document.createElement('span');
+  b.className = 'mwrap';
+  b.innerHTML = '<button id="bMeas" title="Đo chiều dày thành, dò nhiều ống / ống cong, bản đồ bất thường trong lòng ống">Đo và xem sơ bộ ▾</button>' +
+    '<div id="measMenu" class="mmenu">' +
+    Object.keys(MTOOLS).map(function (k) { return '<div class="mi" data-tool="' + k + '"><b>' + MTOOLS[k].name + '</b><div class="mut">' + MTOOLS[k].hint.replace(/<br>/g, ' ') + '</div></div>'; }).join('') +
+    '<div class="msep"></div><div class="mi sm2" data-act="panel">Bảng kết quả đo</div><div class="mi sm2" data-act="csv">Xuất CSV các phép đo</div><div class="mi sm2" data-act="clear">Xoá phép đo trên ảnh đang chọn</div><div class="mi sm2" data-act="exit">Thoát chế độ đo (Esc)</div></div>';
+  hb.parentNode.insertBefore(b, hb);
+  var box = document.createElement('div'); box.id = 'measBox'; $('#viewer').appendChild(box);
+  $('#bMeas').onclick = function (e) { e.stopPropagation(); var m = $('#measMenu'); m.style.display = m.style.display === 'block' ? 'none' : 'block'; };
+  document.addEventListener('click', function (e) { if (!e.target.closest('.mwrap')) $('#measMenu').style.display = 'none'; });
+  $('#measMenu').onclick = function (e) {
+    var it = e.target.closest('.mi'); if (!it) return; $('#measMenu').style.display = 'none';
+    if (it.dataset.tool) { startTool(it.dataset.tool); return; }
+    var a = it.dataset.act;
+    if (a === 'panel') { MS.min = false; renderMeasBox(true); } else if (a === 'csv') measCsv(); else if (a === 'clear') measClear(); else if (a === 'exit') setTool(null);
+  };
+  window.addEventListener('mousemove', function (e) { if (MS.drag) measMove(e); });
+  window.addEventListener('mouseup', function (e) { if (MS.drag) measUp(e); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('#measMenu').contains(document.activeElement)) { if (MS.drag) { MS.drag = null; renderAll(); } else if (MS.tool) setTool(null); } });
+})();
+
+function measPane() {
+  if (MS.paneIdx != null && S.panes[MS.paneIdx] && paneData(S.panes[MS.paneIdx])) return S.panes[MS.paneIdx];
+  for (var i = S.panes.length - 1; i >= 0; i--) { var d = paneData(S.panes[i]); if (d && d.kind === 'img' && d.res) { MS.paneIdx = i; return S.panes[i]; } }
+  MS.paneIdx = 0; return S.panes[0];
+}
+function paneLabel(p) { var o = p && p.sel && p.sel.options[p.sel.selectedIndex]; return o ? o.text : '–'; }
+function gridOf(d) {
+  var g = MS.gCache.get(d.arr); if (g) return g;
+  g = IRD.darkMap(d.arr, d.W, d.H, d.im.T.info && d.im.T.info.negative); MS.gCache.set(d.arr, g); return g;
+}
+function mag() { var s = +LS.get('meas.sdd', 0), o = +LS.get('meas.ofd', 0); return IRD.magnification(s, o); }
+function mmOf(im, t) { return t == null ? null : t * pxmm(im); }
+function setTool(t) {
+  MS.tool = t === 'draw' || t === 'point' ? t : null; MS.drag = null;
+  S.panes.forEach(function (p, i) { p.cv.style.cursor = MS.tool ? 'crosshair' : 'grab'; p.el.style.outline = MS.tool && i === MS.paneIdx ? '2px solid #18794e' : ''; p.el.style.outlineOffset = '-2px'; });
+  $('#bMeas').classList.toggle('on', !!MS.tool); renderMeasBox(); renderAll();
+}
+async function startTool(t) {
+  if (!S.cur) { alert('Mở ảnh trước khi đo.'); return; }
+  var p = measPane(); if (!p || !paneData(p)) { alert('Khung đang chọn chưa có ảnh.'); return; }
+  MS.lastTool = t; MS.min = false;
+  if (t === 'draw' || t === 'point') { setTool(t); return; }
+  setTool(null); MS.lastTool = t;
+  try { if (t === 'pipes') await runPipes(p); else if (t === 'anom') await runAnom(p); }
+  catch (e) { console.error(e); alert('Lỗi khi đo: ' + e.message); }
+  unbusy(); renderMeasBox(true); renderAll();
+}
+function yieldUI(txt, f) { busy(txt, f); return new Promise(function (r) { setTimeout(r, 0); }); }
+async function pipesFor(p) {
+  var d = paneData(p), c = MS.pCache.get(d.arr); if (c) return c;
+  await yieldUI('Tìm thành ống…', 0.02);
+  var G = gridOf(d); c = await IRD.findPipes(G, {}, yieldUI); c.src = paneLabel(p); c.img = d.im.id; MS.pCache.set(d.arr, c); return c;
+}
+async function runPipes(p) {
+  var d = paneData(p), r = await pipesFor(p); MS.pipes[d.im.id] = r; MS.view = 'pipes';
+  log('Đo nhiều ống (' + paneLabel(p) + '): ' + r.pipes.length + ' ống, ' + r.tracks.length + ' thành, ' + (r.ms / 1000).toFixed(1) + ' s');
+  r.pipes.forEach(function (q) { log('  Ống ' + q.id + ': OD ' + fmt(q.od, 0) + ' px, thành ' + q.tMed.map(function (v) { return fmt(v, 1); }).join(' / ') + ' px' + (q.bent ? ', cong ' + fmt(Math.abs(q.turn), 0) + '°' : '')); });
+}
+function lineSkip(d) {
+  if (!(d.kind === 'img' || d.kind === 'mask') || d.res) return {};
+  var rows = new Uint8Array(d.H), cols = new Uint8Array(d.W), n = 0;
+  d.im.lines.forEach(function (l) { if (l.on === false) return; var a = Math.max(0, l.a - 2), b = l.b + 2; for (var i = a; i <= b; i++) { if (l.dir === 'h' && i < d.H) rows[i] = 1; if (l.dir === 'v' && i < d.W) cols[i] = 1; } n++; });
+  return n ? {skipRows: rows, skipCols: cols} : {};
+}
+async function runAnom(p) {
+  var d = paneData(p); if (d.kind === 'anom') { p.src = {img: d.im.id, key: MS.anom[d.im.id].srcKey}; d = paneData(p); }
+  var pr = await pipesFor(p), G = gridOf(d), src = pr.pipes.length ? {pipes: pr.pipes} : {pipe: d.im.pipe};
+  await yieldUI('Tính bản đồ bất thường…', 0.9);
+  var o = Object.assign({zt: MS.zt, minArea: 200}, lineSkip(d)), A = IRD.anomalyMap(G, src, o);
+  A.srcKey = p.src.key; A.src = paneLabel(p); A.img = d.im.id; A.base = d.arr; MS.anom[d.im.id] = A; MS.view = 'anom';
+  log('Bản đồ bất thường (' + A.src + '): ' + {pipes: 'theo đường tâm ' + pr.pipes.length + ' ống', straight: 'ống thẳng (v1.2)', general: 'chế độ chung (không thấy ống)'}[A.mode] + ', ' + A.blobs.length + ' vùng |z| ≥ ' + MS.zt + ', ' + (A.ms / 1000).toFixed(1) + ' s');
+  p.src = {img: d.im.id, key: 'anom'}; renderPaneSel();
+}
+/* ---- chuột ---- */
+function imgPt(p, e) {
+  var r = p.cv.getBoundingClientRect(), v = viewOf(p), Wc = Math.max(1, Math.floor(r.width)), Hc = Math.max(1, Math.floor(r.height));
+  return [v.cx - Wc / 2 / v.sc + (e.clientX - r.left) / v.sc - 0.5, v.cy - Hc / 2 / v.sc + (e.clientY - r.top) / v.sc - 0.5];
+}
+function measDown(p, idx, e) {
+  if (!paneData(p)) return; MS.paneIdx = idx; S.panes.forEach(function (q, i) { q.el.style.outline = i === idx ? '2px solid #18794e' : ''; });
+  MS.drag = {p: p, pts: [imgPt(p, e)], sx: e.clientX, sy: e.clientY, len: 0}; e.preventDefault();
+}
+function measMove(e) {
+  var g = MS.drag, q = imgPt(g.p, e), l = g.pts[g.pts.length - 1];
+  g.len = Math.max(g.len, Math.hypot(e.clientX - g.sx, e.clientY - g.sy));
+  if (Math.hypot(q[0] - l[0], q[1] - l[1]) * viewOf(g.p).sc >= 3) { g.pts.push(q); renderPane(g.p); }
+}
+function measUp(e) {
+  var g = MS.drag; MS.drag = null; if (!g) return;
+  var d = paneData(g.p); if (!d) return; var G = gridOf(d), pts = g.pts, m, a = pts[0], b = pts[pts.length - 1];
+  busy('Đo…', 0.5);
+  setTimeout(function () {
+    try {
+      if (MS.tool === 'point' || g.len < 6) { m = IRD.measureClick(G, a[0], a[1]); m.how = MS.tool === 'point' ? 'Đo từ một điểm' : 'Bấm 1 điểm'; }
+      else {
+        var chord = Math.hypot(b[0] - a[0], b[1] - a[1]), dev = 0; pts.forEach(function (q) { dev = Math.max(dev, Math.abs((q[0] - a[0]) * (b[1] - a[1]) - (q[1] - a[1]) * (b[0] - a[0])) / Math.max(1, chord)); });
+        var st = IRD.normalAt(G, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 28), cross = chord > 0 ? Math.abs(((b[0] - a[0]) * st.nx + (b[1] - a[1]) * st.ny) / chord) : 0;
+        if (dev < Math.max(6, 0.08 * chord) && (cross > 0.7 || chord < 160)) { m = IRD.measureSegment(G, a[0], a[1], b[0], b[1]); m.how = 'Đoạn cắt ngang thành'; }
+        else { m = IRD.measurePath(G, pts, {step: 24}); m.how = 'Đường vẽ dọc thành'; }
+      }
+      if (!m.ok) { log('Đo: ' + (m.why || 'không tìm thấy thành ống')); MS.flash = {pts: pts, why: m.why || 'Không đo được'}; }
+      else { delete m.P; m.id = MS.nextId++; m.img = d.im.id; m.src = paneLabel(g.p); m.time = new Date(); MS.list.push(m); MS.view = 'list'; MS.flash = null; logMeas(m, d.im); }
+    } catch (err) { console.error(err); log('Lỗi đo: ' + err.message); }
+    unbusy(); renderMeasBox(true); renderAll();
+  }, 10);
+}
+function logMeas(m, im) {
+  var M = mag(), px = pxmm(im);
+  if (m.kind === 'path') log('Đo #' + m.id + ' (' + m.how + '): ' + m.nValid + ' điểm, trung vị ' + fmt(m.tMed, 1) + ' px (' + fmt(m.tMed * px / M, 2) + ' mm), nhỏ nhất ' + fmt(m.tMin, 1) + ' px' + (m.thin.length ? ', ' + m.thin.length + ' đoạn nghi mỏng' : ''));
+  else log('Đo #' + m.id + ' (' + m.how + '): t = ' + fmt(m.t, 1) + ' px = ' + fmt(m.t * px / M, 2) + ' mm' + (m.fit && m.fit.ok ? ' (khớp mô hình; đỉnh–mép ' + fmt(m.tRaw, 1) + ' px)' : '') + (m.angle != null ? ', đoạn vẽ lệch ' + fmt(m.angle, 0) + '° so với pháp tuyến' : ''));
+}
+/* ---- lớp vẽ trên khung xem ---- */
+function drawMeas(ctx, p, d, v, x0, y0, Wc, Hc) {
+  if (!d || !d.im) return;
+  var id = d.im.id, sc = v.sc, X = function (x) { return (x + 0.5 - x0) * sc; }, Y = function (y) { return (y + 0.5 - y0) * sc; }, M = mag(), px = pxmm(d.im);
+  ctx.save(); ctx.font = '12px Segoe UI, system-ui, sans-serif'; ctx.lineJoin = 'round';
+  function label(t, x, y, col) { var w = ctx.measureText(t).width + 8; ctx.fillStyle = 'rgba(10,14,20,.78)'; ctx.fillRect(x, y - 14, w, 18); ctx.fillStyle = col || '#fff'; ctx.fillText(t, x + 4, y); }
+  function poly(P, col, w, dash) { if (P.length < 2) return; ctx.strokeStyle = col; ctx.lineWidth = w; ctx.setLineDash(dash || []); ctx.beginPath(); P.forEach(function (q, i) { if (i) ctx.lineTo(X(q[0]), Y(q[1])); else ctx.moveTo(X(q[0]), Y(q[1])); }); ctx.stroke(); ctx.setLineDash([]); }
+  function dot(x, y, col, r) { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(X(x), Y(y), r || 3, 0, 7); ctx.fill(); }
+  function seg(q, col, w) { // một điểm đo: mép ngoài -> đỉnh trong
+    var ex = q.emx != null ? q.emx : q.ex, ey = q.emy != null ? q.emy : q.ey, ix = ex - q.nox * q.t, iy = ey - q.noy * q.t;
+    ctx.strokeStyle = col; ctx.lineWidth = w || 2; ctx.beginPath(); ctx.moveTo(X(ex), Y(ey)); ctx.lineTo(X(ix), Y(iy)); ctx.stroke();
+    var tx = -q.noy * 6 / Math.max(0.2, sc), ty = q.nox * 6 / Math.max(0.2, sc); [[ex, ey], [ix, iy]].forEach(function (z) { ctx.beginPath(); ctx.moveTo(X(z[0] - tx), Y(z[1] - ty)); ctx.lineTo(X(z[0] + tx), Y(z[1] + ty)); ctx.stroke(); });
+    return [ex, ey, ix, iy];
+  }
+  if (MS.show) {
+    var A = MS.anom[id];
+    var onAnom = p.src && p.src.key === 'anom';
+    if (A) A.blobs.forEach(function (b) { if (!onAnom && MS.selBlob !== b.id) return;
+      var col = b.sign < 0 ? '#3d9bff' : '#ff9b2e'; ctx.strokeStyle = col; ctx.lineWidth = MS.selBlob === b.id ? 2.5 : 1.2; ctx.setLineDash([4, 3]);
+      ctx.strokeRect(X(b.x0) - 2, Y(b.y0) - 2, (b.x1 - b.x0) * sc + 4, (b.y1 - b.y0) * sc + 4); ctx.setLineDash([]);
+      if ((b.x1 - b.x0) * sc > 6 || MS.selBlob === b.id) label('B' + b.id, X(b.x1) + 3, Y(b.y0) + 10, col); });
+    var P = MS.pipes[id];
+    if (P) {
+      P.tracks.forEach(function (tk) {
+        var g = tk.pts.filter(function (q) { return q.ok; }), dim = tk.inside ? 0.45 : 1;
+        poly(g.map(function (q) { return [q.emx != null ? q.emx : q.ex, q.emy != null ? q.emy : q.ey]; }), 'rgba(40,220,255,' + dim + ')', 1.6, tk.inside ? [5, 4] : null);
+        poly(g.map(function (q) { var e = [q.emx != null ? q.emx : q.ex, q.emy != null ? q.emy : q.ey]; return [e[0] - q.nox * q.t, e[1] - q.noy * q.t]; }), 'rgba(255,225,60,' + dim + ')', 1.4, tk.inside ? [5, 4] : null);
+        g.forEach(function (q) { if (q.thin) seg(q, '#ff3b30', 3); else if (q.skip) dot(q.ex, q.ey, '#999', 2.5); });
+        if (g.length && !tk.inside) { var q0 = g[Math.floor(g.length / 2)]; if (sc > 0.12) label('T' + tk.id + ' ' + fmt(tk.tMed, 1) + ' px', X(q0.ex) + 6, Y(q0.ey) - 6, '#7fe9ff'); }
+      });
+      P.pipes.forEach(function (pp) {
+        poly(pp.center, 'rgba(120,255,140,.85)', 1.3, [8, 6]);
+        var c = pp.center[Math.floor(pp.center.length / 2)];
+        label('Ống ' + pp.id + ': OD ' + fmt(pp.od, 0) + ' px · thành ' + pp.tMed.map(function (v) { return fmt(v, 1); }).join('/') + (pp.bent ? ' · cong ' + fmt(Math.abs(pp.turn), 0) + '°' : ''), X(c[0]) + 6, Y(c[1]), '#9dffb0');
+      });
+    }
+    MS.list.forEach(function (m) {
+      if (m.img !== id) return; var sel = MS.selMeas === m.id;
+      if (m.kind === 'path') {
+        poly(m.path, 'rgba(255,255,255,.55)', 1, [3, 3]);
+        var g2 = m.pts.filter(function (q) { return q.ok; });
+        poly(g2.map(function (q) { return [q.emx != null ? q.emx : q.ex, q.emy != null ? q.emy : q.ey]; }), '#28dcff', sel ? 2.4 : 1.6);
+        poly(g2.map(function (q) { var e = [q.emx != null ? q.emx : q.ex, q.emy != null ? q.emy : q.ey]; return [e[0] - q.nox * q.t, e[1] - q.noy * q.t]; }), '#ffe13c', sel ? 2.2 : 1.4);
+        g2.forEach(function (q) { if (q.thin) seg(q, '#ff3b30', 3); });
+        var s0 = m.path[0]; label('#' + m.id + ' TV ' + fmt(m.tMed, 1) + ' · min ' + fmt(m.tMin, 1) + ' px', X(s0[0]) + 6, Y(s0[1]) - 8, '#7fe9ff');
+      } else {
+        if (m.seg) poly([[m.seg[0], m.seg[1]], [m.seg[2], m.seg[3]]], 'rgba(255,255,255,.6)', 1, [4, 3]);
+        if (m.x0 != null) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(X(m.x0), Y(m.y0), 5, 0, 7); ctx.stroke(); }
+        var e = seg(m, sel ? '#7CFC00' : '#28dcff', sel ? 3 : 2);
+        label('#' + m.id + ' ' + fmt(m.t, 1) + ' px · ' + fmt(m.t * px / M, 2) + ' mm', X(Math.max(e[0], e[2])) + 10, Y((e[1] + e[3]) / 2), '#fff');
+      }
+    });
+  }
+  if (MS.drag && MS.drag.p === p) poly(MS.drag.pts, '#7CFC00', 2);
+  if (MS.flash && MS.flash.pts) poly(MS.flash.pts, 'rgba(255,80,80,.8)', 2, [4, 3]);
+  ctx.restore();
+}
+/* ---- bảng đo ---- */
+function renderMeasBox(open) {
+  var box = $('#measBox'); if (!box) return;
+  if (open) box.style.display = 'block';
+  if (box.style.display !== 'block') return;
+  var im = S.cur, t = MS.tool ? MTOOLS[MS.tool] : MS.lastTool ? MTOOLS[MS.lastTool] : null, M = mag(), px = im ? pxmm(im) : 0.148, p = S.panes.length ? measPane() : null;
+  var h = '<div class="mhd"><b>' + (t ? esc(t.name) : 'Đo và xem sơ bộ') + '</b>' + (MS.tool ? ' <span class="tag" style="background:#dcfae6;color:#067647">đang đo</span>' : '') + '<span style="flex:1"></span>' +
+    (MS.tool ? '<button class="sm" id="mStop" title="Thoát chế độ đo (Esc)">Dừng</button>' : '') + '<button class="sm" id="mMin" title="Thu gọn / mở bảng">' + (MS.min ? '▴' : '▾') + '</button><button class="sm" id="mX" title="Đóng bảng (các phép đo vẫn giữ)">✕</button></div>';
+  if (!MS.min) {
+    h += '<div class="mbody">';
+    if (t) h += '<div class="note" style="margin-top:0">' + t.hint + (MS.tool ? '<div class="mut" style="margin-top:3px">Lăn chuột: phóng to. Kéo chuột phải hoặc giữ Alt khi kéo: di chuyển ảnh. Esc: thoát.</div>' : '') + '</div>';
+    if (MS.flash && MS.flash.why) h += '<div class="note" style="background:#fef3f2;border-color:#fecdca">' + esc(MS.flash.why) + '</div>';
+    h += '<div class="mut">Đo trên khung: <b>' + esc(paneLabel(p)) + '</b> <span title="Bấm vào khung khác (khi đang đo) để đổi. Nên đo trên kết quả đã sửa line.">ⓘ</span></div>';
+    h += '<div class="row" style="margin:4px 0"><span title="Khoảng cách nguồn → mặt tấm">SDD</span><input id="mSdd" size="5" value="' + (LS.get('meas.sdd', '') || '') + '"> mm <span title="Khoảng cách mặt tấm → trục ống (mặt phẳng tiếp tuyến). Theo EN 16407-1: chiều dày thật = chiều dày đo tại tấm / M, M = SDD / (SDD − OFD)">OFD</span><input id="mOfd" size="5" value="' + (LS.get('meas.ofd', '') || '') + '"> mm <span class="mut">M = ' + M.toFixed(3) + '</span></div>';
+    // danh sách đo của ảnh này
+    var L = im ? MS.list.filter(function (m) { return m.img === im.id; }) : [];
+    h += '<div class="msec">Điểm / đường đo <span class="n">' + L.length + '</span></div>';
+    if (L.length) h += '<table class="mt"><tr><th>#</th><th>Cách đo</th><th>t (px)</th><th title="' + (M > 1 ? 'Chiều dày thật = tại mặt tấm / M' : 'Tại mặt tấm (chưa nhập SDD / OFD nên M = 1)') + '">t (mm' + (M > 1 ? ', thật' : ', tại tấm') + ')</th><th></th></tr>' + L.map(function (m) {
+      var tv = m.kind === 'path' ? m.tMed : m.t, note = m.kind === 'path' ? ('min ' + fmt(m.tMin, 1) + ' px · ' + m.nValid + ' điểm' + (m.thin.length ? ' · <span class="badv">' + m.thin.length + ' đoạn nghi mỏng</span>' : '') + (m.blur && m.blur.bias != null ? ' · bù nhoè ' + (m.blur.bias >= 0 ? '+' : '') + fmt(m.blur.bias, 1) + ' px' : '') + (m.pts.some(function (q) { return q.burn; }) ? ' · <span class="midv" title="Nền phía ngoài bị cháy sát mép: mép đo được có thể lệch vào trong, chiều dày có thể nhỏ hơn thật">nền cháy sát mép ở ' + m.pts.filter(function (q) { return q.burn; }).length + ' điểm</span>' : '')) : (m.fit && m.fit.ok ? 'khớp mô hình (đỉnh–mép ' + fmt(m.tRaw, 1) + ')' : 'đỉnh–mép') + (m.burn ? ' · <span class="midv" title="Nền phía ngoài bị cháy sát mép: mép đo được có thể lệch vào trong, chiều dày có thể nhỏ hơn thật. Nên chụp phơi sáng ngắn hơn hoặc dùng ảnh HDR.">nền cháy sát mép</span>' : '') + (m.angle != null ? ' · đoạn vẽ lệch ' + fmt(m.angle, 0) + '°' : '');
+      return '<tr data-m="' + m.id + '" class="' + (MS.selMeas === m.id ? 'sel' : '') + '"><td>' + m.id + '</td><td>' + esc(m.how) + (m.kind === 'path' ? ' (TV)' : '') + '<div class="mut" style="font-size:11px;white-space:normal">' + note + '</div></td><td class="num">' + fmt(tv, 1) + '</td><td class="num"><b>' + fmt(tv * px / M, 2) + '</b></td><td style="white-space:nowrap"><button class="sm" data-go="' + m.id + '">Xem</button><button class="sm" data-del="' + m.id + '" title="Xoá phép đo này">✕</button></td></tr>'; }).join('') + '</table>';
+    else h += '<div class="mut">Chưa có. Chọn công cụ 1 hoặc 3b trong menu <i>Đo và xem sơ bộ</i> rồi vẽ / bấm trên ảnh.</div>';
+    // ống
+    var P = im && MS.pipes[im.id];
+    if (P) {
+      h += '<div class="msec">Ống trên ảnh <span class="n">' + P.pipes.length + '</span> <span class="mut" style="font-weight:400">· ' + esc(P.src) + ' · ' + (P.ms / 1000).toFixed(1) + ' s</span></div>';
+      h += P.pipes.length ? '<table class="mt"><tr><th>Ống</th><th>OD</th><th>Thành (TV, px)</th><th>Hình dạng</th><th></th></tr>' + P.pipes.map(function (q) {
+        var tk = q.walls.map(function (w) { return P.tracks.find(function (z) { return z.id === w; }); }), thin = tk.reduce(function (s, z) { return s + z.thin.length; }, 0);
+        return '<tr><td>' + q.id + '</td><td class="num">' + fmt(q.od, 0) + ' px<div class="mut">' + fmt(q.od * px / M, 1) + ' mm</div></td><td class="num">' + tk.map(function (z) { return fmt(z.tMed, 1); }).join(' / ') + '<div class="mut">' + tk.map(function (z) { return fmt(z.tMed * px / M, 2); }).join(' / ') + ' mm</div>' + (thin ? '<div class="badv">' + thin + ' đoạn nghi mỏng (min ' + fmt(Math.min.apply(null, tk.map(function (z) { return z.tMin; })), 1) + ' px)</div>' : '') + '</td><td style="white-space:normal">' + (q.bent ? 'cong ' + fmt(Math.abs(q.turn), 0) + '°' + (q.rBend ? ', R tâm ≈ ' + fmt(q.rBend, 0) + ' px (' + fmt(q.rBend / Math.max(1, q.od), 1) + '×OD)' : '') : 'thẳng' + (Math.abs(q.turn) >= 5 ? ' (lệch hướng ' + fmt(Math.abs(q.turn), 0) + '°)' : '')) + '<div class="mut">dài ' + fmt(q.len, 0) + ' px</div></td><td><button class="sm" data-pipe="' + q.id + '">Xem</button></td></tr>'; }).join('') + '</table>' : '<div class="mut">Không ghép được cặp thành đối diện nào.</div>';
+      var odd = P.tracks.filter(function (z) { return z.nValid > 0 && !P.pipes.some(function (q) { return q.walls.indexOf(z.id) >= 0; }); });
+      if (odd.length) h += '<div class="mut" style="margin-top:4px">Thành lẻ: ' + odd.map(function (z) { return '<a href="#" data-track="' + z.id + '">T' + z.id + '</a> ' + fmt(z.tMed, 1) + ' px' + (z.inside ? ' <i>(trong lòng ống ' + z.inside + ': mực chất lỏng, cặn hoặc ống khác chồng lên)</i>' : ''); }).join(' · ') + '</div>';
+    }
+    // bất thường
+    var A = im && MS.anom[im.id];
+    if (A) {
+      h += '<div class="msec">Vùng bất thường <span class="n">' + A.blobs.length + '</span> <span class="mut" style="font-weight:400">· ' + {pipes: 'theo đường tâm ống', straight: 'ống thẳng', general: 'chế độ chung'}[A.mode] + ' · ' + esc(A.src) + '</span></div>' +
+        '<div class="row" style="margin-bottom:4px"><span>Ngưỡng |z| ≥</span><select id="mZt">' + [3, 4, 5, 6, 8].map(function (z) { return '<option' + (z === MS.zt ? ' selected' : '') + '>' + z + '</option>'; }).join('') + '</select><span class="mut">nhiễu σ = ' + fmt(A.info.noise * 100, 2) + '% độ đen</span></div>';
+      h += A.blobs.length ? '<div style="max-height:180px;overflow:auto"><table class="mt"><tr><th>#</th><th>Loại</th><th>Vị trí (x, y)</th><th>Cỡ (mm)</th><th>z</th><th title="Chênh lệch độ đen trung bình so với ống đều">ΔD</th><th></th></tr>' + A.blobs.map(function (b) {
+        return '<tr class="' + (MS.selBlob === b.id ? 'sel' : '') + '"><td>B' + b.id + '</td><td style="color:' + (b.sign < 0 ? '#1d7fe0' : '#c26400') + '">' + (b.sign < 0 ? 'giảm vật liệu' : 'tăng vật liệu') + '</td><td class="num">' + Math.round(b.x) + ', ' + Math.round(b.y) + '</td><td class="num">' + fmt((b.x1 - b.x0) * px, 1) + '×' + fmt((b.y1 - b.y0) * px, 1) + '</td><td class="num">' + fmt(b.zPeak, 0) + '</td><td class="num">' + fmt(b.dDmean * 100, 1) + '%</td><td><button class="sm" data-blob="' + b.id + '">Xem</button></td></tr>'; }).join('') + '</table></div>' : '<div class="mut">Không có vùng nào vượt ngưỡng.</div>';
+    }
+    h += '<div class="row" style="margin-top:8px;border-top:1px solid var(--line);padding-top:6px"><label><input type="checkbox" id="mShow"' + (MS.show ? ' checked' : '') + '> hiện lớp đo</label><span style="flex:1"></span><button class="sm" id="mCsv">Xuất CSV</button> <button class="sm" id="mClr">Xoá (ảnh này)</button></div>';
+    h += '<div class="mut" style="font-size:11px;margin-top:4px">Số đo sơ bộ trên ảnh, để so sánh và tìm vùng nghi ngờ. Chiều dày chính thức theo EN 16407-1 và quy trình. Không đo qua line chưa sửa.</div></div>';
+  }
+  box.innerHTML = h; box.classList.toggle('min', MS.min);
+  var hd = box.querySelector('.mhd'); hd.onmousedown = function (e) { if (e.target.tagName === 'BUTTON') return; var vr = $('#viewer').getBoundingClientRect(), br = box.getBoundingClientRect(), ox = e.clientX - br.left, oy = e.clientY - br.top;
+    var mv = function (ev) { box.style.left = Math.max(0, Math.min(vr.width - 60, ev.clientX - vr.left - ox)) + 'px'; box.style.top = Math.max(0, Math.min(vr.height - 30, ev.clientY - vr.top - oy)) + 'px'; box.style.right = 'auto'; };
+    var up = function () { window.removeEventListener('mousemove', mv); window.removeEventListener('mouseup', up); }; window.addEventListener('mousemove', mv); window.addEventListener('mouseup', up); e.preventDefault(); };
+  hd.title = 'Kéo thanh này để di chuyển bảng';
+  var on = function (s, f) { var el = box.querySelector(s); if (el) el.onclick = f; };
+  on('#mX', function () { box.style.display = 'none'; setTool(null); });
+  on('#mMin', function () { MS.min = !MS.min; renderMeasBox(); });
+  on('#mStop', function () { setTool(null); });
+  on('#mCsv', measCsv); on('#mClr', measClear);
+  var sh = box.querySelector('#mShow'); if (sh) sh.onchange = function () { MS.show = this.checked; renderAll(); };
+  ['#mSdd', '#mOfd'].forEach(function (s) { var el = box.querySelector(s); if (el) el.onchange = function () { LS.set(s === '#mSdd' ? 'meas.sdd' : 'meas.ofd', +this.value || 0); renderMeasBox(); renderAll(); }; });
+  var zt = box.querySelector('#mZt'); if (zt) zt.onchange = function () { MS.zt = +this.value; LS.set('meas.zt', MS.zt); var A2 = MS.anom[S.cur.id]; if (A2) { A2.blobs = IRD.anomalyBlobs(A2, {zt: MS.zt, minArea: 200}); } renderMeasBox(); renderAll(); };
+  box.querySelectorAll('[data-go]').forEach(function (b) { b.onclick = function () { var m = MS.list.find(function (z) { return z.id === +b.dataset.go; }); MS.selMeas = m.id; zoomMeas(m); renderMeasBox(); }; });
+  box.querySelectorAll('[data-del]').forEach(function (b) { b.onclick = function () { MS.list = MS.list.filter(function (z) { return z.id !== +b.dataset.del; }); renderMeasBox(); renderAll(); }; });
+  box.querySelectorAll('[data-blob]').forEach(function (b) { b.onclick = function () { var A3 = MS.anom[S.cur.id], q = A3.blobs.find(function (z) { return z.id === +b.dataset.blob; }); MS.selBlob = q.id; zoomRect(q.x0, q.y0, q.x1, q.y1, 6); renderMeasBox(); }; });
+  box.querySelectorAll('[data-pipe]').forEach(function (b) { b.onclick = function () { var q = MS.pipes[S.cur.id].pipes.find(function (z) { return z.id === +b.dataset.pipe; }), xs = q.center.map(function (c) { return c[0]; }), ys = q.center.map(function (c) { return c[1]; }); zoomRect(Math.min.apply(null, xs) - q.od / 2, Math.min.apply(null, ys) - q.od / 2, Math.max.apply(null, xs) + q.od / 2, Math.max.apply(null, ys) + q.od / 2, 0); }; });
+  box.querySelectorAll('[data-track]').forEach(function (b) { b.onclick = function (e) { e.preventDefault(); var tk = MS.pipes[S.cur.id].tracks.find(function (z) { return z.id === +b.dataset.track; }), g = tk.pts.filter(function (q) { return q.ok; }); zoomRect(Math.min.apply(null, g.map(function (q) { return q.ex; })) - 60, Math.min.apply(null, g.map(function (q) { return q.ey; })) - 60, Math.max.apply(null, g.map(function (q) { return q.ex; })) + 60, Math.max.apply(null, g.map(function (q) { return q.ey; })) + 60, 0); }; });
+}
+function zoomRect(x0, y0, x1, y1, pad) {
+  var p = measPane() || S.panes[0], r = p.el.getBoundingClientRect(), w = Math.max(40, x1 - x0 + 2 * (pad || 0)), h = Math.max(40, y1 - y0 + 2 * (pad || 0));
+  var sc = Math.min(32, Math.max(0.05, Math.min(r.width / w, r.height / h) * 0.8)), v = {cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, sc: sc};
+  S.view = v; S.panes.forEach(function (q) { q.view = Object.assign({}, v); }); renderAll();
+}
+function zoomMeas(m) {
+  if (m.kind === 'path') { var xs = m.path.map(function (q) { return q[0]; }), ys = m.path.map(function (q) { return q[1]; }); zoomRect(Math.min.apply(null, xs) - 60, Math.min.apply(null, ys) - 60, Math.max.apply(null, xs) + 60, Math.max.apply(null, ys) + 60, 0); }
+  else zoomRect(Math.min(m.ex, m.px) - 3 * m.t, Math.min(m.ey, m.py) - 3 * m.t, Math.max(m.ex, m.px) + 3 * m.t, Math.max(m.ey, m.py) + 3 * m.t, 0);
+}
+function measClear() {
+  if (!S.cur) return; var id = S.cur.id;
+  MS.list = MS.list.filter(function (m) { return m.img !== id; }); delete MS.pipes[id]; delete MS.anom[id];
+  S.panes.forEach(function (p) { if (p.src && p.src.img === id && p.src.key === 'anom') p.src = {img: id, key: 'orig'}; });
+  MS.flash = null; renderPaneSel(); renderMeasBox(); renderAll();
+}
+function measForget(id) { MS.list = MS.list.filter(function (m) { return m.img !== id; }); delete MS.pipes[id]; delete MS.anom[id]; renderMeasBox(); }
+function measCsv() {
+  var im = S.cur; if (!im) return; var M = mag(), px = pxmm(im), rows = [['Ảnh', 'Khung đo', 'Loại dòng', 'Mã', 'Cách đo', 'Điểm', 'x mép ngoài', 'y mép ngoài', 'x đỉnh trong', 'y đỉnh trong', 't (px)', 't đỉnh-mép (px)', 't tại tấm (mm)', 'M', 't thật (mm)', 'Khớp mô hình', 'Nghi mỏng', 'Ghi chú']];
+  function q2(v, d) { return v == null || v !== v ? '' : (+v).toFixed(d == null ? 2 : d); }
+  function pt(src, type, code, how, i, q, note) { var ex = q.emx != null ? q.emx : q.ex, ey = q.emy != null ? q.emy : q.ey; rows.push([im.name, src, type, code, how, i, q2(ex, 1), q2(ey, 1), q2(ex - q.nox * q.t, 1), q2(ey - q.noy * q.t, 1), q2(q.t), q2(q.tRaw != null ? q.tRaw : q.t), q2(q.t * px, 3), q2(M, 3), q2(q.t * px / M, 3), q.fit && q.fit.ok ? 'có' : '', q.thin ? 'có' : '', [note, q.skip, q.burn ? 'nền cháy sát mép' : ''].filter(Boolean).join('; ')]); }
+  MS.list.filter(function (m) { return m.img === im.id; }).forEach(function (m) {
+    if (m.kind === 'path') m.pts.forEach(function (q, i) { if (q.ok) pt(m.src, 'Đo tay', '#' + m.id, m.how, i + 1, q, m.blur && m.blur.bias != null ? 'bù nhoè ' + q2(m.blur.bias, 1) + ' px' : ''); });
+    else pt(m.src, 'Đo tay', '#' + m.id, m.how, 1, m, m.angle != null ? 'đoạn vẽ lệch ' + q2(m.angle, 0) + ' độ' : '');
+  });
+  var P = MS.pipes[im.id];
+  if (P) { P.pipes.forEach(function (q) { rows.push([im.name, P.src, 'Ống', 'Ống ' + q.id, 'Tự động', '', '', '', '', '', '', '', '', q2(M, 3), '', '', '', 'OD ' + q2(q.od, 1) + ' px (' + q2(q.od * px / M, 1) + ' mm); dài ' + q2(q.len, 0) + ' px; ' + (q.bent ? 'cong ' + q2(Math.abs(q.turn), 0) + ' độ, R tâm ' + q2(q.rBend, 0) + ' px' : 'thẳng') + '; thành T' + q.walls.join(', T')]); });
+    P.tracks.forEach(function (tk) { tk.pts.forEach(function (q, i) { if (q.ok) pt(P.src, 'Thành (tự động)', 'T' + tk.id + (tk.inside ? ' (trong ống ' + tk.inside + ')' : ''), 'Bám thành', i + 1, q, tk.blur && tk.blur.bias != null ? 'bù nhoè ' + q2(tk.blur.bias, 1) + ' px' : ''); }); }); }
+  var A = MS.anom[im.id];
+  if (A) A.blobs.forEach(function (b) { rows.push([im.name, A.src, 'Vùng bất thường', 'B' + b.id, b.sign < 0 ? 'giảm vật liệu' : 'tăng vật liệu', '', q2(b.x, 0), q2(b.y, 0), '', '', '', '', '', '', '', '', '', 'cỡ ' + q2((b.x1 - b.x0) * px, 1) + ' x ' + q2((b.y1 - b.y0) * px, 1) + ' mm; diện tích ' + b.area + ' px; z ' + q2(b.zPeak, 1) + '; ΔD ' + q2(b.dDmean * 100, 2) + '%']); });
+  if (rows.length === 1) { alert('Chưa có phép đo nào trên ảnh này.'); return; }
+  var csv = '﻿' + rows.map(function (r) { return r.map(function (c) { c = String(c); return /[",;\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(','); }).join('\r\n');
+  var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], {type: 'text/csv'})); a.download = im.name.replace(/\.tiff?$/i, '') + '_do.csv'; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  log('Đã xuất ' + a.download + ' (' + (rows.length - 1) + ' dòng)');
+}
+
+/* ================= About (v1.3) ================= */
+var BUILD_DATE = '/*BUILD_DATE*/';
+$('#aboutBody').innerHTML = '<div class="logo">Image Remove Deadlines</div>' +
+  '<div class="mut" style="margin-bottom:10px">Sửa line lỗi (dead line, line lệch độ nhạy) trên ảnh DR của tấm NOVO, giữ nguyên thành ống và chỉ thị</div>' +
+  '<table><tr><td class="mut">Phiên bản</td><td><b>v' + IRD.VERSION + '</b>' + (BUILD_DATE.indexOf('BUILD') < 0 ? ' · dựng ngày ' + BUILD_DATE : '') + '</td></tr>' +
+  '<tr><td class="mut">Detector</td><td>NOVO-22W (đã thử với tấm SN 18024A), TIFF 16-bit không nén</td></tr>' +
+  '<tr><td class="mut">Chạy trên</td><td>Chrome hoặc Edge, không cần cài đặt, không cần mạng. Ảnh gốc chỉ được đọc, không bao giờ bị ghi.</td></tr>' +
+  '<tr><td class="mut">Các mốc</td><td>v1.0 sửa line 1 ảnh, ghép ảnh · v1.1 xử lý thư mục, hiệu chuẩn, ngưỡng đánh giá · v1.2 giữ thành ống, báo cáo PDF, HDR / ảnh ghép mở rộng · v1.3 giao diện: nút Chạy trên thanh trên, thu gọn bảng kết quả, About' + (IRD.MEAS ? ' · v1.4 Đo và xem sơ bộ: đo theo đường vẽ, nhiều ống / ống cong, bản đồ bất thường, đo từ một điểm' : '') + '</td></tr>' +
+  '<tr><td class="mut">Bản quyền</td><td><b>© ' + new Date().getFullYear() + ' PHATECO.</b> Bảo lưu mọi quyền.</td></tr>' +
+  '<tr><td class="mut">Liên hệ</td><td><a href="mailto:nddung@phateco.com">nddung@phateco.com</a></td></tr></table>' +
+  '<div class="note" style="margin-top:12px">Số đo trên ảnh (chiều dày thành, khoảng cách) là số tại mặt tấm, dùng để so sánh và phát hiện vùng bất thường. Kết quả chính thức theo quy trình (EN 16407-1, ISO 17636-2) và IQI.</div>' +
+  '<div class="ft"><button data-close="1">Đóng</button></div>';
+$('#bAbout').onclick = function () { $('#mAbout').style.display = 'flex'; };
+$('#mAbout').onclick = function (e) { if (e.target === this || e.target.dataset.close) this.style.display = 'none'; };
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') document.querySelectorAll('#mHelp,#mAbout').forEach(function (m) { m.style.display = 'none'; }); });
+
+/* ================= khởi động ================= */
+(function init() {
+  var c = LS.get('cal', null);
+  if (c && c.lines) { S.cal = c; call({cmd: 'calib', cached: c}).then(function () { renderCal(); log('Dùng lại bản đồ hiệu chuẩn đã lưu: ' + c.serial + ' / ' + c.bundle + '. Nạp lại thư mục hiệu chuẩn khi detector được hiệu chuẩn mới.'); }); }
+  $('#calMode').value = LS.get('calMode', 'auto'); renderCal(); renderAlgs(); renderSide(); applyFold(); buildPanes();
+})();
+window.IRDAPP = {S: S, openFiles: openFiles, loadCalibEntries: loadCalibEntries, call: call, FD: FD, exportResult: exportResult, DEF: DEF};
+</script>
+</body>
+</html>
